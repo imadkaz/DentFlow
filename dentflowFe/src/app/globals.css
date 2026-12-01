@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+.theme-dentflow,
+.theme-teal {
+  --background: #f5f7f6;
+  --surface: #ffffff;
+  --text: #202d35;
+  --muted: #66777b;
+  --border: #dfe7e5;
+  --primary: #126b70;
+  --primary-soft: #e8f5f3;
+  --accent: #299a98;
+  --accent-soft: #b6ddd4;
+  --accent-text: #126b70;
+  --warning: #e8833a;
+  --warning-text: #8a4b00;
+  --warning-soft: #fff4e5;
+  --danger: #c2413b;
+  --sidebar: #202d35;
+  --sidebar-text: #c9d5d5;
+  --sidebar-muted: #899a9d;
+  --sidebar-active: rgba(255, 255, 255, 0.11);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-text: var(--sidebar-text);
+  --color-sidebar-muted: var(--sidebar-muted);
+
+  --font-heading: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+
+  --radius-2xl: 16px;
+  --shadow-card: 2px 3px 7px rgba(32, 45, 53, 0.05), 0 1px 2px rgba(32, 45, 53, 0.03);
+  --shadow-card-hover: 2px 6px 14px rgba(32, 45, 53, 0.08), 0 1px 3px rgba(32, 45, 53, 0.04);
+  --width-sidebar: 248px;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-text font-body antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading tracking-tight text-text;
+  }
+
+  a {
+    @apply text-accent-text underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(232, 131, 58, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(232, 131, 58, 0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-pulse-dot {
+  animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-pulse-dot {
+    animation: none;
+  }
+}
