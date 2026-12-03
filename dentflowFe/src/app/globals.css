@@ -81,6 +81,68 @@
   }
 }
 
+@keyframes hero-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-scale-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes float-delayed {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tab-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @keyframes pulse-dot {
   0%,
   100% {
@@ -91,17 +153,63 @@
   }
 }
 
+@keyframes pulse-teal {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(17, 94, 89, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(17, 94, 89, 0);
+  }
+}
+
 .animate-fade-up {
   animation: fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-hero-fade-up {
+  animation: hero-fade-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-hero-scale-in {
+  animation: hero-scale-in 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-float-slow {
+  animation: float-slow 6s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: float-delayed 7s ease-in-out 1.2s infinite;
+}
+
+.animate-panel-enter {
+  animation: panel-enter 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-tab-progress {
+  transform-origin: left center;
+  animation: tab-progress 5s linear both;
 }
 
 .animate-pulse-dot {
   animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
+.animate-pulse-teal {
+  animation: pulse-teal 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
-  .animate-pulse-dot {
+  .animate-hero-fade-up,
+  .animate-hero-scale-in,
+  .animate-float-slow,
+  .animate-float-delayed,
+  .animate-panel-enter,
+  .animate-tab-progress,
+  .animate-pulse-dot,
+  .animate-pulse-teal {
     animation: none;
   }
 }
