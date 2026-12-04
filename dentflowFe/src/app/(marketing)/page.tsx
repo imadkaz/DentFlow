@@ -101,10 +101,7 @@ export default function HomePage() {
         <div className={`${marketingContainer} py-16 lg:py-24`}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#115E59]">
-                Impact
-              </p>
-              <h2 className="mt-2.5 max-w-[16ch] text-3xl font-semibold leading-[1.12] text-[#132325] sm:text-4xl">
+              <h2 className="max-w-[16ch] text-3xl font-semibold leading-[1.12] text-[#132325] sm:text-4xl">
                 Proven clinic efficiency in numbers
               </h2>
             </div>
@@ -139,10 +136,7 @@ export default function HomePage() {
       {/* Features */}
       <section id="features" className="scroll-mt-24 bg-white">
         <div className={`${marketingContainer} py-16 lg:py-24`}>
-          <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#115E59]">
-            Features
-          </p>
-          <h2 className="mt-2.5 max-w-[18ch] text-3xl font-semibold leading-[1.12] text-[#132325] sm:text-4xl">
+          <h2 className="max-w-[18ch] text-3xl font-semibold leading-[1.12] text-[#132325] sm:text-4xl">
             Everything your front desk and doctors need
           </h2>
 
@@ -154,13 +148,15 @@ export default function HomePage() {
                   key={item.title}
                   className="group rounded-3xl border border-[#E2E8E6] bg-[#FAFBF9] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#115E59]/30 hover:bg-white hover:shadow-[0_16px_36px_rgba(19,35,37,0.06)]"
                 >
-                  <span className="flex size-11 items-center justify-center rounded-2xl bg-[#E7F2F0] text-[#115E59] transition-colors duration-300 group-hover:bg-[#115E59] group-hover:text-white">
-                    <Icon className="size-4" aria-hidden />
-                  </span>
-                  <h3 className="mt-5 text-base font-semibold text-[#132325]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#526062]">
+                  <div className="flex items-center gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#E7F2F0] text-[#115E59] transition-colors duration-300 group-hover:bg-[#115E59] group-hover:text-white">
+                      <Icon className="size-4" aria-hidden />
+                    </span>
+                    <h3 className="text-base font-semibold text-[#132325]">
+                      {item.title}
+                    </h3>
+                  </div>
+                  <p className="mt-3.5 text-sm leading-relaxed text-[#526062]">
                     {item.body}
                   </p>
                 </article>
@@ -182,10 +178,7 @@ export default function HomePage() {
         <div className={`${marketingContainer} py-14 lg:py-20`}>
           <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5">
-              <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#115E59]">
-                FAQ
-              </p>
-              <h2 className="mt-2.5 text-3xl font-semibold leading-[1.12] text-[#132325] sm:text-4xl">
+              <h2 className="text-3xl font-semibold leading-[1.12] text-[#132325] sm:text-4xl">
                 Before you open a clinic
               </h2>
               <p className="mt-3 max-w-[40ch] text-sm leading-relaxed text-[#526062] sm:text-base">
@@ -234,43 +227,40 @@ export default function HomePage() {
       </section>
 
       {/* Bottom CTA bookend */}
-      <section className="bg-[#F7F7F5] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div className="relative mx-auto flex max-w-7xl flex-col gap-8 overflow-hidden rounded-3xl bg-[#132325] px-6 py-12 text-white shadow-[0_24px_60px_rgba(19,35,37,0.12)] sm:px-10 md:flex-row md:items-end md:justify-between md:p-14">
-          <Image
-            src="/images/hero-dental-clinic.jpg"
-            alt=""
-            fill
-            sizes="(max-width: 1280px) 100vw, 1280px"
-            className="pointer-events-none object-cover object-center opacity-25"
-            aria-hidden
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#132325] via-[#132325]/90 to-[#132325]/70"
-          />
-
-          <div className="relative z-10">
-            <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#8CE0D6]">
-              Live Demo
-            </p>
-            <h2 className="mt-2.5 max-w-[14ch] text-3xl font-semibold leading-[1.12] text-white sm:text-4xl">
+      <section className="bg-[#F7F7F5] px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+        <div className="mx-auto grid max-w-7xl overflow-hidden rounded-3xl border border-[#D3E4E0] bg-gradient-to-br from-[#F4FAF8] via-white to-[#EAF4F1] shadow-[0_18px_48px_rgba(19,35,37,0.06)] lg:grid-cols-12">
+          <div className="flex flex-col justify-center p-8 sm:p-12 lg:col-span-7 lg:p-14">
+            <h2 className="max-w-[16ch] text-3xl font-semibold leading-[1.12] text-[#132325] sm:text-4xl">
               Open the clinic on the demo
             </h2>
-            <p className="mt-3 max-w-[46ch] text-base leading-relaxed text-white/75">
+            <p className="mt-3 max-w-[46ch] text-sm leading-relaxed text-[#526062] sm:text-base">
               Sign in as Bright Smile Dental, or walk through the wizard and land in that same workspace.
             </p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <PillLink
+                href="/signup"
+                className="px-7 transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                Free demo
+              </PillLink>
+              <PillLink
+                href="/contact"
+                variant="secondary"
+                className="px-7 transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                Contact
+              </PillLink>
+            </div>
           </div>
-          <div className="relative z-10 flex flex-col gap-3 sm:flex-row">
-            <PillLink href="/signup" className="transition-transform duration-200 hover:-translate-y-0.5">
-              Free demo
-            </PillLink>
-            <PillLink
-              href="/contact"
-              variant="frost"
-              className="transition-transform duration-200 hover:-translate-y-0.5"
-            >
-              Contact
-            </PillLink>
+
+          <div className="relative min-h-[240px] lg:col-span-5 lg:min-h-full">
+            <Image
+              src="/images/hero-dental-clinic.jpg"
+              alt="Bright modern dental clinic treatment room"
+              fill
+              sizes="(max-width: 1024px) 100vw, 42vw"
+              className="object-cover object-center"
+            />
           </div>
         </div>
       </section>

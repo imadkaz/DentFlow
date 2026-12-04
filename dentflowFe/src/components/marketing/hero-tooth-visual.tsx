@@ -211,7 +211,7 @@ export function HeroToothVisual() {
 
       {/* Callout text labels positioned cleanly beside the leader lines on sm+ */}
       <div className="hidden sm:block">
-        <div className="absolute right-4 top-[17%] rounded-xl border border-white/85 bg-white/85 px-3 py-1.5 text-right shadow-sm backdrop-blur-md lg:right-6">
+        <div className="absolute right-4 top-[24%] rounded-xl border border-white/85 bg-white/85 px-3 py-1.5 text-right shadow-sm backdrop-blur-md lg:right-6">
           <p className="text-[11px] font-semibold text-[#132325]">Tooth #16 · In Treatment</p>
           <p className="font-mono text-[10px] text-[#115E59]">Surfaces: O · M · Crown prep</p>
         </div>

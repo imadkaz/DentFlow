@@ -5,12 +5,13 @@ import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
   CalendarClock,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
   Receipt,
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
-import { PillLink } from "@/components/marketing/pill-link";
 import { HeroToothVisual } from "@/components/marketing/hero-tooth-visual";
 import { cn } from "@/lib/cn";
 
@@ -117,47 +118,42 @@ export function HeroSection() {
     return () => window.clearInterval(timer);
   }, [isPaused]);
 
+  const prevSlide = () => {
+    setActive((current) => (current - 1 + slides.length) % slides.length);
+  };
+
+  const nextSlide = () => {
+    setActive((current) => (current + 1) % slides.length);
+  };
+
   const current = slides[active];
   const isDark = current.theme === "dark";
   const CardIcon = current.floatingCard.icon;
 
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent<"light" | "dark">("dentflow:hero-theme", {
+        detail: current.theme,
+      }),
+    );
+  }, [current.theme]);
+
   return (
-    <section className="px-4 py-4 sm:px-6 lg:px-8 lg:py-6">
-      <div
-        role="region"
-        aria-roledescription="carousel"
-        aria-label="DentFlow dashboard features hero showcase"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        onFocus={() => setIsPaused(true)}
-        onBlur={() => setIsPaused(false)}
-        className={cn(
-          "relative mx-auto flex min-h-[560px] max-w-7xl flex-col justify-between overflow-hidden rounded-3xl border transition-colors duration-700 sm:min-h-[600px] lg:min-h-[640px]",
-          isDark
-            ? "border-[#1E3538] bg-[#132325] text-white"
-            : "border-[#D3E4E0] bg-gradient-to-br from-[#F6FAF9] via-[#E6F3EF] to-[#D4EAE4] text-[#132325]",
-        )}
-      >
-        {/* Top animated progress bar */}
-        {!isPaused ? (
-          <div
-            className={cn(
-              "pointer-events-none absolute inset-x-0 top-0 z-30 h-1",
-              isDark ? "bg-white/15" : "bg-[#115E59]/10",
-            )}
-          >
-            <div
-              key={active}
-              className={cn(
-                "animate-tab-progress h-full w-full",
-                isDark
-                  ? "bg-gradient-to-r from-[#8CE0D6] to-white"
-                  : "bg-gradient-to-r from-[#115E59] to-[#299A98]",
-              )}
-              style={{ animationDuration: "5.5s" }}
-            />
-          </div>
-        ) : null}
+    <section
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="DentFlow dashboard features hero showcase"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocus={() => setIsPaused(true)}
+      onBlur={() => setIsPaused(false)}
+      className={cn(
+        "relative flex min-h-[100svh] w-full flex-col justify-between overflow-hidden border-b transition-colors duration-700",
+        isDark
+          ? "border-[#1E3538] bg-[#132325] text-white"
+          : "border-[#D3E4E0] bg-gradient-to-br from-[#F6FAF9] via-[#E6F3EF] to-[#D4EAE4] text-[#132325]",
+      )}
+    >
 
         {/* Full-bleed background visual layers (crossfading carousel) */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -198,34 +194,52 @@ export function HeroSection() {
                   alt={slide.imageAlt ?? ""}
                   fill
                   preload={index === 1}
-                  sizes="(max-width: 1280px) 100vw, 1280px"
+                  sizes="100vw"
                   className={cn(
                     "object-cover object-center transition-transform duration-[5500ms] ease-out",
                     isCurrent ? "scale-[1.06]" : "scale-100",
                   )}
                 />
                 <div className="absolute inset-0 bg-gradient-to-r from-[#132325]/92 via-[#132325]/68 to-[#132325]/20" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#132325]/70 via-transparent to-[#132325]/25" />
-
-                {/* Floating precision callout pinned over the right half of photo slides */}
-                {slide.imageCallout ? (
-                  <div className="hidden lg:flex absolute right-14 top-14 items-center gap-2.5 rounded-2xl border border-white/25 bg-[#132325]/55 px-4 py-2.5 text-white shadow-lg backdrop-blur-md">
-                    <span className="size-2 rounded-full bg-[#8CE0D6] animate-pulse-teal" />
-                    <div>
-                      <p className="text-xs font-semibold leading-tight">{slide.imageCallout.title}</p>
-                      <p className="mt-0.5 font-mono text-[10px] text-white/75">
-                        {slide.imageCallout.meta}
-                      </p>
-                    </div>
-                  </div>
-                ) : null}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#132325]/70 via-transparent to-[#132325]/35" />
               </div>
             );
           })}
         </div>
 
+        {/* Vertically centered left / right carousel arrows (desktop only) */}
+        <button
+          type="button"
+          onClick={prevSlide}
+          aria-label="Previous slide"
+          className={cn(
+            "absolute left-5 top-1/2 z-30 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border backdrop-blur-md transition-all duration-200 lg:flex",
+            "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#115E59]",
+            isDark
+              ? "border-white/25 bg-[#132325]/45 text-white hover:bg-[#132325]/75"
+              : "border-[#CBDCD8] bg-white/85 text-[#132325] shadow-sm hover:bg-white",
+          )}
+        >
+          <ChevronLeft className="size-5" aria-hidden />
+        </button>
+
+        <button
+          type="button"
+          onClick={nextSlide}
+          aria-label="Next slide"
+          className={cn(
+            "absolute right-5 top-1/2 z-30 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border backdrop-blur-md transition-all duration-200 lg:flex",
+            "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#115E59]",
+            isDark
+              ? "border-white/25 bg-[#132325]/45 text-white hover:bg-[#132325]/75"
+              : "border-[#CBDCD8] bg-white/85 text-[#132325] shadow-sm hover:bg-white",
+          )}
+        >
+          <ChevronRight className="size-5" aria-hidden />
+        </button>
+
         {/* Main Hero Foreground Content */}
-        <div className="relative z-20 grid flex-1 items-center gap-8 px-6 py-10 sm:px-10 sm:py-14 lg:grid-cols-12 lg:px-14 lg:py-16">
+        <div className="relative z-20 mx-auto grid w-full max-w-7xl flex-1 items-center gap-8 px-5 pb-14 pt-28 sm:px-8 sm:pb-16 sm:pt-32 lg:grid-cols-12 lg:px-20 lg:pb-20 lg:pt-36">
           {/* Left editorial typography & CTAs */}
           <div className="lg:col-span-6">
             <p
@@ -260,26 +274,10 @@ export function HeroSection() {
             >
               {current.subtitle}
             </p>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <PillLink
-                href="/signup"
-                className="transition-transform duration-200 hover:-translate-y-0.5"
-              >
-                Free demo
-              </PillLink>
-              <PillLink
-                href="/login"
-                variant={isDark ? "frost" : "secondary"}
-                className="transition-transform duration-200 hover:-translate-y-0.5"
-              >
-                Sign in to the demo
-              </PillLink>
-            </div>
           </div>
 
-          {/* Right column: Floating dashboard-feature chips + glass status card */}
-          <div className="flex flex-col items-start justify-end gap-3 self-end lg:col-span-6 lg:items-end">
+          {/* Right column: Floating dashboard-feature chips + glass status card (desktop only) */}
+          <div className="hidden flex-col items-end justify-end gap-3 self-end lg:col-span-6 lg:flex">
             <div
               key={`chips-${current.id}`}
               className="animate-panel-enter flex flex-wrap gap-2 lg:justify-end"
@@ -324,7 +322,37 @@ export function HeroSection() {
             </div>
           </div>
         </div>
-      </div>
+
+        {/* Bottom centered dot indicators (mobile & tablet only) */}
+        <div
+          className="relative z-20 flex items-center justify-center gap-2 pb-6 lg:hidden"
+          role="tablist"
+          aria-label="Hero slides"
+        >
+          {slides.map((slide, index) => {
+            const selected = index === active;
+            return (
+              <button
+                key={slide.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-label={`Slide ${index + 1}: ${slide.navLabel}`}
+                onClick={() => setActive(index)}
+                className={cn(
+                  "h-2 rounded-full transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#115E59]",
+                  selected
+                    ? isDark
+                      ? "w-7 bg-white"
+                      : "w-7 bg-[#115E59]"
+                    : isDark
+                      ? "w-2 bg-white/40 hover:bg-white/70"
+                      : "w-2 bg-[#115E59]/30 hover:bg-[#115E59]/55",
+                )}
+              />
+            );
+          })}
+        </div>
     </section>
   );
 }

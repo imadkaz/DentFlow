@@ -76,10 +76,7 @@ export function PricingSection() {
     <div>
       {/* Centered header + Monthly / Yearly pill toggle */}
       <div className="mx-auto max-w-xl text-center">
-        <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#115E59]">
-          Pricing
-        </p>
-        <h2 className="mt-2.5 text-3xl font-semibold leading-[1.12] text-[#132325] sm:text-4xl">
+        <h2 className="text-3xl font-semibold leading-[1.12] text-[#132325] sm:text-4xl">
           Seats for the roster
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-[#526062] sm:text-base">
