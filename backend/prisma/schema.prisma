@@ -20,6 +20,9 @@ model User {
   updatedAt      DateTime            @updatedAt
   doctorProfile  Doctor?
 
+  memberships ClinicMembership[]
+  refreshTokens RefreshToken[]
+
   @@map("users")
 }
 
@@ -35,6 +38,9 @@ model Clinic {
   doctors   Doctor[]
   patients  Patient[]
   invoices  Invoice[]                                // FIX: back-relation
+
+  memberships ClinicMembership[]
+  subscription Subscription?
 
   @@map("clinics")
 }
@@ -244,4 +250,81 @@ model Payment {
 
   @@index([invoiceId])                                                     // FIX: index
   @@map("payments")
+}
+
+enum UserRole {
+  owner
+  admin
+  doctor
+  receptionist
+}
+
+enum BillingCycle {
+  monthly
+  yearly
+}
+
+enum SubscriptionStatus {
+  trialing
+  active
+  past_due
+  canceled
+}
+
+model ClinicMembership {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clinicId  String
+  clinic    Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  role      UserRole
+  createdAt DateTime @default(now())
+
+  @@unique([userId, clinicId])
+  @@index([clinicId])
+  @@map("clinic_memberships")
+}
+
+model Plan {
+  id            String         @id @default(uuid())
+  name          String         @unique @db.VarChar(50)
+  priceCents    Int            @default(0)
+  billingCycle  BillingCycle   @default(monthly)
+  maxUsers      Int?           // null = unlimited
+  maxClinics    Int            @default(1)
+  createdAt     DateTime       @default(now())
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+model Subscription {
+  id                 String             @id @default(uuid())
+  clinicId           String             @unique
+  clinic             Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  planId             String
+  plan               Plan               @relation(fields: [planId], references: [id])
+  status             SubscriptionStatus @default(trialing)
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?          // للـ trial: now + 30 يوم
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([planId])
+  @@map("subscriptions")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId  String                       // كل تسلسل rotation إلو family
+  tokenHash String    @unique            // SHA-256 للـ token، ما بنخزّن الأصلي
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
 }
