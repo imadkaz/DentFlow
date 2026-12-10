@@ -1,3 +1,4 @@
+import { assertEnum } from "../util/validation";
 import { ValidationError } from "../util/exceptions/http/ValidationError";
 
 // src/models/Appointment.model.ts
@@ -41,13 +42,14 @@ export class Appointment {
     static create(props: AppointmentProps): Appointment {
         const trimmedProcedure = props.procedure?.trim() ?? '';
         if (trimmedProcedure.length === 0) {
-            throw new Error('Appointment procedure is required');
+            throw new ValidationError('Appointment procedure is required');
         }
         if (trimmedProcedure.length > 120) {
-            throw new Error('Appointment procedure must be at most 120 characters');
+            throw new ValidationError('Appointment procedure must be at most 120 characters');
         }
-        if (props.durationMin !== undefined && props.durationMin <= 0) {
-            throw new Error('Appointment duration must be greater than zero');
+        if (props.status !== undefined) assertEnum(props.status, AppointmentStatus, 'status');
+        if (props.durationMin !== undefined && (!Number.isInteger(props.durationMin) || props.durationMin <= 0)) {
+            throw new ValidationError('Appointment duration must be greater than zero');
         }
         if (isNaN(props.apptDate.getTime())) {
             throw new ValidationError('Appointment date is invalid');

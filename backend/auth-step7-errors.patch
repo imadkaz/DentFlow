@@ -1,0 +1,404 @@
+diff --git a/backend/src/Controllers/PatientController.ts b/backend/src/Controllers/PatientController.ts
+index d1192a2..855c16f 100644
+--- a/backend/src/Controllers/PatientController.ts
++++ b/backend/src/Controllers/PatientController.ts
+@@ -1,3 +1,4 @@
++import { parseDateOnly } from "../util/date";
+ import { getRequestContext } from "../util/requestContext";
+ import { Patient } from "../models/Patient.model";
+ import { CreatePatientUsecase } from "../usecases/Patient/CreatePatientUsecase";
+@@ -30,7 +31,7 @@ export class PatientController {
+             email: input.email,
+             phone: input.phone,
+             address: input.address,
+-            dateOfBirth: input.dateOfBirth,
++            dateOfBirth: this.toDateOfBirth(input.dateOfBirth),
+         })
+ 
+         res.status(201).json(this.toResponse(patient))
+@@ -55,7 +56,7 @@ export class PatientController {
+             email: input.email,
+             phone: input.phone,
+             address: input.address,
+-            dateOfBirth: input.dateOfBirth,
++            dateOfBirth: this.toDateOfBirth(input.dateOfBirth),
+         })
+ 
+         res.status(200).json(this.toResponse(updatePatient))
+@@ -110,6 +111,12 @@ export class PatientController {
+         
+     }
+ 
++    /** undefined = not sent (keep), null = clear, otherwise strict 'YYYY-MM-DD'. */
++    private toDateOfBirth(value: unknown): Date | null | undefined {
++        if (value === undefined || value === null) return value;
++        return parseDateOnly(value, 'dateOfBirth');
++    }
++
+     private toResponse(patient: Patient) {
+         return {
+             id: patient.getId(),
+diff --git a/backend/src/app.ts b/backend/src/app.ts
+index c28cc29..251c62f 100644
+--- a/backend/src/app.ts
++++ b/backend/src/app.ts
+@@ -65,7 +65,18 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+         });
+     }
+ 
+-    logger.error('Unhandled Error: %s', err.message);
+-    return next(err);
++        // Malformed JSON body (body-parser): the client's mistake, answer in JSON like everything else.
++    const parseType = (err as { type?: string }).type;
++    if (parseType === 'entity.parse.failed') {
++        return res.status(400).json({ message: 'Request body is not valid JSON' });
++    }
++    if (parseType === 'entity.too.large') {
++        return res.status(413).json({ message: 'Request body is too large' });
++    }
++
++    // Anything else is OUR bug: log it, never leak the message or stack to the client.
++    logger.error('Unhandled Error: %s', err.stack ?? err.message);
++    if (res.headersSent) return next(err);
++    return res.status(500).json({ message: 'Internal server error' });
+ });
+ 
+diff --git a/backend/src/http/security.integration.test.ts b/backend/src/http/security.integration.test.ts
+index def6556..7b35888 100644
+--- a/backend/src/http/security.integration.test.ts
++++ b/backend/src/http/security.integration.test.ts
+@@ -139,6 +139,57 @@ afterAll(async () => {
+     await prisma.$disconnect();
+ });
+ 
++describe('errors are JSON with the right status', () => {
++    it('validation failures from the domain are 400, not 500', async () => {
++        const bad = await api('POST', '/patients', A.token, { name: 'Ok', initials: 'TOOLONG' });
++        expect(bad.status).toBe(400);
++        expect(bad.json.message).toMatch(/initials/);
++        const noName = await api('POST', '/patients', A.token, { name: '  ', initials: 'ABC' });
++        expect(noName.status).toBe(400);
++    });
++
++    it('malformed JSON is a JSON 400 and an unknown route a JSON 404', async () => {
++        const res = await fetch(base + '/patients', {
++            method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${A.token}` }, body: '{"name": ',
++        });
++        expect(res.status).toBe(400);
++        expect((await res.json()).message).toMatch(/JSON/);
++        const nf = await api('GET', '/nope', A.token);
++        expect(nf.status).toBe(404);
++        expect(nf.json.message).toBeTruthy();
++    });
++});
++
++describe('bad input is always a 400, never a 500', () => {
++    it('invalid enum values, wrong types and too-long text', async () => {
++        const bad = (r: { status: number }) => expect(r.status).toBe(400);
++        bad(await api('PUT', `/patients/${ids.patient}/teeth/20`, A.token, { status: 'nope' }));
++        bad(await api('PUT', `/patients/${ids.patient}/teeth/20`, A.token, { surfaces: ['top'] }));
++        bad(await api('PUT', `/patients/${ids.patient}/teeth/99`, A.token, { status: 'healthy' }));
++        bad(await api('POST', '/patients', A.token, { name: 'x'.repeat(121), initials: 'ABC' }));
++        bad(await api('POST', '/patients', A.token, { name: 'Ok', initials: 'ABC', status: 'vip' }));
++        bad(await api('POST', '/patients', A.token, { name: 'Ok', initials: 'ABC', phone: '1'.repeat(31) }));
++        bad(await api('POST', '/appointments', A.token, {
++            patientId: ids.patient, doctorId: ids.doctor, procedure: 'x', apptDate: '2031-01-01', apptTime: '2031-01-01T10:00:00Z', durationMin: 30, status: 'zzz',
++        }));
++        bad(await api('POST', '/medical-records', A.token, { patientId: ids.patient, allergies: 'peanuts', conditions: [], medications: [] }));
++        bad(await api('POST', '/medical-records', A.token, { patientId: ids.patient, allergies: [], conditions: [], medications: [], bloodType: 'Z+' }));
++        bad(await api('POST', '/treatment-plans', A.token, { patientId: ids.patient, doctorId: ids.doctor, treatmentType: 'x', startDate: '2031-01-01', totalCost: 'free' }));
++    });
++});
++
++describe('patient date of birth', () => {
++    it('accepts YYYY-MM-DD, rejects anything else with 400, and can be cleared', async () => {
++        const ok = await api('POST', '/patients', A.token, { name: 'Dob Test', initials: 'DOB', dateOfBirth: '1990-05-01' });
++        expect(ok.status).toBe(201);
++        expect(String(ok.json.dateOfBirth).slice(0, 10)).toBe('1990-05-01');
++        expect((await api('POST', '/patients', A.token, { name: 'Dob Bad', initials: 'DOB', dateOfBirth: '01/05/1990' })).status).toBe(400);
++        const cleared = await api('PATCH', `/patients/${ok.json.id}`, A.token, { dateOfBirth: null });
++        expect(cleared.status).toBe(200);
++        expect(cleared.json.dateOfBirth).toBeNull();
++    });
++});
++
+ describe('authentication is required everywhere', () => {
+     it('every business route answers 401 without a token', async () => {
+         const paths = [
+diff --git a/backend/src/models/Appointment.model.ts b/backend/src/models/Appointment.model.ts
+index 1c12b9a..260b2ba 100644
+--- a/backend/src/models/Appointment.model.ts
++++ b/backend/src/models/Appointment.model.ts
+@@ -1,3 +1,4 @@
++import { assertEnum } from "../util/validation";
+ import { ValidationError } from "../util/exceptions/http/ValidationError";
+ 
+ // src/models/Appointment.model.ts
+@@ -41,13 +42,14 @@ export class Appointment {
+     static create(props: AppointmentProps): Appointment {
+         const trimmedProcedure = props.procedure?.trim() ?? '';
+         if (trimmedProcedure.length === 0) {
+-            throw new Error('Appointment procedure is required');
++            throw new ValidationError('Appointment procedure is required');
+         }
+         if (trimmedProcedure.length > 120) {
+-            throw new Error('Appointment procedure must be at most 120 characters');
++            throw new ValidationError('Appointment procedure must be at most 120 characters');
+         }
+-        if (props.durationMin !== undefined && props.durationMin <= 0) {
+-            throw new Error('Appointment duration must be greater than zero');
++        if (props.status !== undefined) assertEnum(props.status, AppointmentStatus, 'status');
++        if (props.durationMin !== undefined && (!Number.isInteger(props.durationMin) || props.durationMin <= 0)) {
++            throw new ValidationError('Appointment duration must be greater than zero');
+         }
+         if (isNaN(props.apptDate.getTime())) {
+             throw new ValidationError('Appointment date is invalid');
+diff --git a/backend/src/models/Clinic.model.ts b/backend/src/models/Clinic.model.ts
+index cb92ed3..9709aac 100644
+--- a/backend/src/models/Clinic.model.ts
++++ b/backend/src/models/Clinic.model.ts
+@@ -1,3 +1,4 @@
++import { ValidationError } from "../util/exceptions/http/ValidationError";
+ // src/models/Clinic.ts
+ 
+ import logger from "../util/logger";
+@@ -27,15 +28,15 @@ export class Clinic {
+         const trimmedName = props.name?.trim() ?? '';
+         if (trimmedName.length === 0) {
+             logger.error('Clinic name is required');
+-            throw new Error('Clinic name is required');
++            throw new ValidationError('Clinic name is required');
+         }
+         if (trimmedName.length > 120) {
+             logger.error('Clinic name must be at most 120 characters');
+-            throw new Error('Clinic name must be at most 120 characters');
++            throw new ValidationError('Clinic name must be at most 120 characters');
+         }
+         const currency = (props.currency ?? 'USD').trim().toUpperCase();
+         if (!/^[A-Z]{3}$/.test(currency)) {
+-            throw new Error('Currency must be a 3-letter ISO code');
++            throw new ValidationError('Currency must be a 3-letter ISO code');
+         }
+         const now = new Date();
+         return new Clinic(
+@@ -63,11 +64,11 @@ export class Clinic {
+         const trimmed = newName?.trim() ?? '';
+         if (trimmed.length === 0) {
+             logger.error('Clinic name is required');
+-            throw new Error('Clinic name is required');
++            throw new ValidationError('Clinic name is required');
+         }
+         if (trimmed.length > 120) {
+             logger.error('Clinic name must be at most 120 characters');
+-            throw new Error('Clinic name must be at most 120 characters');
++            throw new ValidationError('Clinic name must be at most 120 characters');
+         }
+         this.name = trimmed;
+         this.updatedAt = new Date();
+diff --git a/backend/src/models/Doctor.model.ts b/backend/src/models/Doctor.model.ts
+index 8cc8238..28e409e 100644
+--- a/backend/src/models/Doctor.model.ts
++++ b/backend/src/models/Doctor.model.ts
+@@ -1,3 +1,5 @@
++import { assertMaxLength } from "../util/validation";
++import { ValidationError } from "../util/exceptions/http/ValidationError";
+ import logger from "../util/logger";
+ 
+ export interface DocotorProps{
+@@ -29,13 +31,21 @@ export class Doctor {
+         const trimedName = props.name?.trim() ?? '';
+         if(trimedName.length === 0 ){
+             logger.error("Doctor name is required");
+-            throw new Error("Doctro name is required");
++            throw new ValidationError("Doctor name is required");
+         }
+         if(trimedName.length > 120 ){
+-            logger.error("Doctor name most be at most 120 characters")
+-            throw new Error("Doctor name most be at most 120 characters")
++            logger.error("Doctor name must be at most 120 characters")
++            throw new ValidationError("Doctor name must be at most 120 characters")
+         }
+ 
++        if (!props.licenseNo || typeof props.licenseNo !== 'string') {
++            throw new ValidationError('Doctor license number is required');
++        }
++        assertMaxLength(props.licenseNo, 40, 'licenseNo');
++        assertMaxLength(props.specialty, 80, 'specialty');
++        assertMaxLength(props.phone, 30, 'phone');
++        assertMaxLength(props.email, 120, 'email');
++
+         const now = new Date();
+         return new Doctor(
+             props.id,
+@@ -63,11 +73,11 @@ export class Doctor {
+         const trimmedName = newName.trim() ?? '';
+         if(trimmedName.length === 0){
+             logger.error("Doctor name is required");
+-            throw new Error("Doctro name is required");
++            throw new ValidationError("Doctor name is required");
+         }
+         if(trimmedName.length > 120){
+-            logger.error("Doctor name most be at most 120 characters")
+-            throw new Error("Doctor name most be at most 120 characters")
++            logger.error("Doctor name must be at most 120 characters")
++            throw new ValidationError("Doctor name must be at most 120 characters")
+         }
+         this.name = trimmedName
+     }
+diff --git a/backend/src/models/MedicalRecord.model.ts b/backend/src/models/MedicalRecord.model.ts
+index 5a76047..a70a231 100644
+--- a/backend/src/models/MedicalRecord.model.ts
++++ b/backend/src/models/MedicalRecord.model.ts
+@@ -1,3 +1,4 @@
++import { assertEnum, assertStringArray } from "../util/validation";
+ export enum BloodType {
+     DEFAULT = 'null',
+     A_POSITIVE = 'A+',
+@@ -34,6 +35,10 @@ export class MedicalRecord {
+     ) { }
+ 
+     static create(props: MedicalRecordProps): MedicalRecord {
++        if (props.allergies !== undefined) assertStringArray(props.allergies, 'allergies');
++        if (props.conditions !== undefined) assertStringArray(props.conditions, 'conditions');
++        if (props.medications !== undefined) assertStringArray(props.medications, 'medications');
++        if (props.bloodType !== undefined && props.bloodType !== null) assertEnum(props.bloodType, BloodType, 'bloodType');
+         const now = new Date();
+         return new MedicalRecord(
+             props.id,
+diff --git a/backend/src/models/Patient.model.ts b/backend/src/models/Patient.model.ts
+index 7e845ec..8e13b3a 100644
+--- a/backend/src/models/Patient.model.ts
++++ b/backend/src/models/Patient.model.ts
+@@ -1,3 +1,5 @@
++import { assertEnum, assertMaxLength } from "../util/validation";
++import { ValidationError } from "../util/exceptions/http/ValidationError";
+ export enum PatientStatus {
+     ACTIVE = 'active',
+     INACTIVE = 'inactive',
+@@ -42,12 +44,19 @@ export class Patient {
+     static create(props: PatientProps): Patient {
+         const trimmedName = props.name?.trim() ?? '';
+         if (trimmedName.length === 0) {
+-            throw new Error('Patient name is required');
++            throw new ValidationError('Patient name is required');
+         }
+         if (!props.initials || props.initials.length !== 3) {
+-            throw new Error('Patient initials must be exactly 3 characters');
++            throw new ValidationError('Patient initials must be exactly 3 characters');
+         }
+ 
++        if (trimmedName.length > 120) {
++            throw new ValidationError('Patient name must be at most 120 characters');
++        }
++        if (props.status !== undefined) assertEnum(props.status, PatientStatus, 'status');
++        assertMaxLength(props.email, 120, 'email');
++        assertMaxLength(props.phone, 30, 'phone');
++
+         const now = new Date();
+         return new Patient(
+             props.id,
+diff --git a/backend/src/models/ToothRecord.model.ts b/backend/src/models/ToothRecord.model.ts
+index 3bfd9fd..07d6939 100644
+--- a/backend/src/models/ToothRecord.model.ts
++++ b/backend/src/models/ToothRecord.model.ts
+@@ -1,3 +1,4 @@
++import { assertEnum } from "../util/validation";
+ import { ValidationError } from '../util/exceptions/http/ValidationError';
+ 
+ export enum Surface {
+@@ -35,6 +36,11 @@ export class ToothRecord {
+         if (!Number.isInteger(props.toothNumber) || props.toothNumber < 1 || props.toothNumber > 32) {
+             throw new ValidationError('Tooth number must be an integer between 1 and 32');
+         }
++        if (props.status !== undefined) assertEnum(props.status, ToothStatus, 'status');
++        if (props.surfaces !== undefined) {
++            if (!Array.isArray(props.surfaces)) throw new ValidationError('surfaces must be an array');
++            props.surfaces.forEach((s) => assertEnum(s, Surface, 'surfaces'));
++        }
+         return new ToothRecord(
+             props.id,
+             props.patientId, 
+diff --git a/backend/src/models/TreatmentPlan.model.ts b/backend/src/models/TreatmentPlan.model.ts
+index e64ac51..ba18a09 100644
+--- a/backend/src/models/TreatmentPlan.model.ts
++++ b/backend/src/models/TreatmentPlan.model.ts
+@@ -1,3 +1,4 @@
++import { assertEnum } from "../util/validation";
+ import { ValidationError } from "../util/exceptions/http/ValidationError";
+ 
+ export enum PlanStatus {
+@@ -43,6 +44,10 @@ export class TreatmentPlan {
+         if (trimmedType.length === 0) {
+             throw new ValidationError('Treatment type is required');
+         }
++        if (typeof props.totalCost !== 'number' || !Number.isFinite(props.totalCost)) {
++            throw new ValidationError('Total cost must be a number');
++        }
++        if (props.status !== undefined) assertEnum(props.status, PlanStatus, 'status');
+         if (props.totalCost < 0) {
+             throw new ValidationError('Total cost cannot be negative');
+         }
+diff --git a/backend/src/models/User.model.ts b/backend/src/models/User.model.ts
+index 440a5bf..54a82c7 100644
+--- a/backend/src/models/User.model.ts
++++ b/backend/src/models/User.model.ts
+@@ -1,3 +1,4 @@
++import { ValidationError } from "../util/exceptions/http/ValidationError";
+ import logger from "../util/logger";
+ 
+ export class User {
+@@ -24,11 +25,11 @@ export class User {
+         const trimmedLastName = props.lastName?.trim() ?? '';
+         if(trimmedFirstName.length === 0 || trimmedLastName.length === 0){
+             logger.error('User first name and last name are required');
+-            throw new Error('User first name and last name are required');
++            throw new ValidationError('User first name and last name are required');
+         }
+         if(trimmedFirstName.length > 120 || trimmedLastName.length > 120){
+             logger.error('User first name and last name must be at most 120 characters');
+-            throw new Error('User first name and last name must be at most 120 characters');
++            throw new ValidationError('User first name and last name must be at most 120 characters');
+         }
+         const now = new Date();
+         return new User(
+@@ -55,11 +56,11 @@ export class User {
+         const trimmedLastName = newLastName?.trim() ?? '';
+         if(trimmedFirstName.length === 0 || trimmedLastName.length === 0){
+             logger.error('User first name and last name are required');
+-            throw new Error('User first name and last name are required');
++            throw new ValidationError('User first name and last name are required');
+         }
+         if(trimmedFirstName.length > 120 || trimmedLastName.length > 120){
+             logger.error('User first name and last name must be at most 120 characters');
+-            throw new Error('User first name and last name must be at most 120 characters');
++            throw new ValidationError('User first name and last name must be at most 120 characters');
+         }
+ 
+         this.firstName = trimmedFirstName;
+diff --git a/backend/src/util/validation.ts b/backend/src/util/validation.ts
+new file mode 100644
+index 0000000..838fcd3
+--- /dev/null
++++ b/backend/src/util/validation.ts
+@@ -0,0 +1,21 @@
++import { ValidationError } from "./exceptions/http/ValidationError";
++
++/** Rejects a value that is not one of the enum's values (otherwise Prisma fails later with a 500). */
++export function assertEnum<T extends string>(value: unknown, allowed: Record<string, T>, field: string): asserts value is T {
++    if (!Object.values(allowed).includes(value as T)) {
++        throw new ValidationError(`${field} must be one of: ${Object.values(allowed).join(', ')}`);
++    }
++}
++
++/** Optional text with a maximum length that mirrors the DB column (VarChar(n)). */
++export function assertMaxLength(value: string | null | undefined, max: number, field: string): void {
++    if (value !== null && value !== undefined && (typeof value !== 'string' || value.length > max)) {
++        throw new ValidationError(`${field} must be a string of at most ${max} characters`);
++    }
++}
++
++export function assertStringArray(value: unknown, field: string): void {
++    if (!Array.isArray(value) || value.some((v) => typeof v !== 'string')) {
++        throw new ValidationError(`${field} must be an array of strings`);
++    }
++}

@@ -1,3 +1,4 @@
+import { ValidationError } from "../util/exceptions/http/ValidationError";
 // src/models/Clinic.ts
 
 import logger from "../util/logger";
@@ -27,15 +28,15 @@ export class Clinic {
         const trimmedName = props.name?.trim() ?? '';
         if (trimmedName.length === 0) {
             logger.error('Clinic name is required');
-            throw new Error('Clinic name is required');
+            throw new ValidationError('Clinic name is required');
         }
         if (trimmedName.length > 120) {
             logger.error('Clinic name must be at most 120 characters');
-            throw new Error('Clinic name must be at most 120 characters');
+            throw new ValidationError('Clinic name must be at most 120 characters');
         }
         const currency = (props.currency ?? 'USD').trim().toUpperCase();
         if (!/^[A-Z]{3}$/.test(currency)) {
-            throw new Error('Currency must be a 3-letter ISO code');
+            throw new ValidationError('Currency must be a 3-letter ISO code');
         }
         const now = new Date();
         return new Clinic(
@@ -63,11 +64,11 @@ export class Clinic {
         const trimmed = newName?.trim() ?? '';
         if (trimmed.length === 0) {
             logger.error('Clinic name is required');
-            throw new Error('Clinic name is required');
+            throw new ValidationError('Clinic name is required');
         }
         if (trimmed.length > 120) {
             logger.error('Clinic name must be at most 120 characters');
-            throw new Error('Clinic name must be at most 120 characters');
+            throw new ValidationError('Clinic name must be at most 120 characters');
         }
         this.name = trimmed;
         this.updatedAt = new Date();

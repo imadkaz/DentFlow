@@ -1,3 +1,4 @@
+import { assertEnum, assertStringArray } from "../util/validation";
 export enum BloodType {
     DEFAULT = 'null',
     A_POSITIVE = 'A+',
@@ -34,6 +35,10 @@ export class MedicalRecord {
     ) { }
 
     static create(props: MedicalRecordProps): MedicalRecord {
+        if (props.allergies !== undefined) assertStringArray(props.allergies, 'allergies');
+        if (props.conditions !== undefined) assertStringArray(props.conditions, 'conditions');
+        if (props.medications !== undefined) assertStringArray(props.medications, 'medications');
+        if (props.bloodType !== undefined && props.bloodType !== null) assertEnum(props.bloodType, BloodType, 'bloodType');
         const now = new Date();
         return new MedicalRecord(
             props.id,
