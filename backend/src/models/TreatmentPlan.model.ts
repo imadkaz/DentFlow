@@ -1,3 +1,4 @@
+import { assertEnum } from "../util/validation";
 import { ValidationError } from "../util/exceptions/http/ValidationError";
 
 export enum PlanStatus {
@@ -43,6 +44,10 @@ export class TreatmentPlan {
         if (trimmedType.length === 0) {
             throw new ValidationError('Treatment type is required');
         }
+        if (typeof props.totalCost !== 'number' || !Number.isFinite(props.totalCost)) {
+            throw new ValidationError('Total cost must be a number');
+        }
+        if (props.status !== undefined) assertEnum(props.status, PlanStatus, 'status');
         if (props.totalCost < 0) {
             throw new ValidationError('Total cost cannot be negative');
         }

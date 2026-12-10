@@ -1,3 +1,5 @@
+import { assertMaxLength } from "../util/validation";
+import { ValidationError } from "../util/exceptions/http/ValidationError";
 import logger from "../util/logger";
 
 export interface DocotorProps{
@@ -29,12 +31,20 @@ export class Doctor {
         const trimedName = props.name?.trim() ?? '';
         if(trimedName.length === 0 ){
             logger.error("Doctor name is required");
-            throw new Error("Doctro name is required");
+            throw new ValidationError("Doctor name is required");
         }
         if(trimedName.length > 120 ){
-            logger.error("Doctor name most be at most 120 characters")
-            throw new Error("Doctor name most be at most 120 characters")
+            logger.error("Doctor name must be at most 120 characters")
+            throw new ValidationError("Doctor name must be at most 120 characters")
         }
+
+        if (!props.licenseNo || typeof props.licenseNo !== 'string') {
+            throw new ValidationError('Doctor license number is required');
+        }
+        assertMaxLength(props.licenseNo, 40, 'licenseNo');
+        assertMaxLength(props.specialty, 80, 'specialty');
+        assertMaxLength(props.phone, 30, 'phone');
+        assertMaxLength(props.email, 120, 'email');
 
         const now = new Date();
         return new Doctor(
@@ -63,11 +73,11 @@ export class Doctor {
         const trimmedName = newName.trim() ?? '';
         if(trimmedName.length === 0){
             logger.error("Doctor name is required");
-            throw new Error("Doctro name is required");
+            throw new ValidationError("Doctor name is required");
         }
         if(trimmedName.length > 120){
-            logger.error("Doctor name most be at most 120 characters")
-            throw new Error("Doctor name most be at most 120 characters")
+            logger.error("Doctor name must be at most 120 characters")
+            throw new ValidationError("Doctor name must be at most 120 characters")
         }
         this.name = trimmedName
     }

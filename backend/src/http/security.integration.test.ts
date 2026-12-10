@@ -139,6 +139,57 @@ afterAll(async () => {
     await prisma.$disconnect();
 });
 
+describe('errors are JSON with the right status', () => {
+    it('validation failures from the domain are 400, not 500', async () => {
+        const bad = await api('POST', '/patients', A.token, { name: 'Ok', initials: 'TOOLONG' });
+        expect(bad.status).toBe(400);
+        expect(bad.json.message).toMatch(/initials/);
+        const noName = await api('POST', '/patients', A.token, { name: '  ', initials: 'ABC' });
+        expect(noName.status).toBe(400);
+    });
+
+    it('malformed JSON is a JSON 400 and an unknown route a JSON 404', async () => {
+        const res = await fetch(base + '/patients', {
+            method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${A.token}` }, body: '{"name": ',
+        });
+        expect(res.status).toBe(400);
+        expect((await res.json()).message).toMatch(/JSON/);
+        const nf = await api('GET', '/nope', A.token);
+        expect(nf.status).toBe(404);
+        expect(nf.json.message).toBeTruthy();
+    });
+});
+
+describe('bad input is always a 400, never a 500', () => {
+    it('invalid enum values, wrong types and too-long text', async () => {
+        const bad = (r: { status: number }) => expect(r.status).toBe(400);
+        bad(await api('PUT', `/patients/${ids.patient}/teeth/20`, A.token, { status: 'nope' }));
+        bad(await api('PUT', `/patients/${ids.patient}/teeth/20`, A.token, { surfaces: ['top'] }));
+        bad(await api('PUT', `/patients/${ids.patient}/teeth/99`, A.token, { status: 'healthy' }));
+        bad(await api('POST', '/patients', A.token, { name: 'x'.repeat(121), initials: 'ABC' }));
+        bad(await api('POST', '/patients', A.token, { name: 'Ok', initials: 'ABC', status: 'vip' }));
+        bad(await api('POST', '/patients', A.token, { name: 'Ok', initials: 'ABC', phone: '1'.repeat(31) }));
+        bad(await api('POST', '/appointments', A.token, {
+            patientId: ids.patient, doctorId: ids.doctor, procedure: 'x', apptDate: '2031-01-01', apptTime: '2031-01-01T10:00:00Z', durationMin: 30, status: 'zzz',
+        }));
+        bad(await api('POST', '/medical-records', A.token, { patientId: ids.patient, allergies: 'peanuts', conditions: [], medications: [] }));
+        bad(await api('POST', '/medical-records', A.token, { patientId: ids.patient, allergies: [], conditions: [], medications: [], bloodType: 'Z+' }));
+        bad(await api('POST', '/treatment-plans', A.token, { patientId: ids.patient, doctorId: ids.doctor, treatmentType: 'x', startDate: '2031-01-01', totalCost: 'free' }));
+    });
+});
+
+describe('patient date of birth', () => {
+    it('accepts YYYY-MM-DD, rejects anything else with 400, and can be cleared', async () => {
+        const ok = await api('POST', '/patients', A.token, { name: 'Dob Test', initials: 'DOB', dateOfBirth: '1990-05-01' });
+        expect(ok.status).toBe(201);
+        expect(String(ok.json.dateOfBirth).slice(0, 10)).toBe('1990-05-01');
+        expect((await api('POST', '/patients', A.token, { name: 'Dob Bad', initials: 'DOB', dateOfBirth: '01/05/1990' })).status).toBe(400);
+        const cleared = await api('PATCH', `/patients/${ok.json.id}`, A.token, { dateOfBirth: null });
+        expect(cleared.status).toBe(200);
+        expect(cleared.json.dateOfBirth).toBeNull();
+    });
+});
+
 describe('authentication is required everywhere', () => {
     it('every business route answers 401 without a token', async () => {
         const paths = [

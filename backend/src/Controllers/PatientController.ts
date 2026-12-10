@@ -1,3 +1,4 @@
+import { parseDateOnly } from "../util/date";
 import { getRequestContext } from "../util/requestContext";
 import { Patient } from "../models/Patient.model";
 import { CreatePatientUsecase } from "../usecases/Patient/CreatePatientUsecase";
@@ -30,7 +31,7 @@ export class PatientController {
             email: input.email,
             phone: input.phone,
             address: input.address,
-            dateOfBirth: input.dateOfBirth,
+            dateOfBirth: this.toDateOfBirth(input.dateOfBirth),
         })
 
         res.status(201).json(this.toResponse(patient))
@@ -55,7 +56,7 @@ export class PatientController {
             email: input.email,
             phone: input.phone,
             address: input.address,
-            dateOfBirth: input.dateOfBirth,
+            dateOfBirth: this.toDateOfBirth(input.dateOfBirth),
         })
 
         res.status(200).json(this.toResponse(updatePatient))
@@ -108,6 +109,12 @@ export class PatientController {
 
         res.status(204).send()
         
+    }
+
+    /** undefined = not sent (keep), null = clear, otherwise strict 'YYYY-MM-DD'. */
+    private toDateOfBirth(value: unknown): Date | null | undefined {
+        if (value === undefined || value === null) return value;
+        return parseDateOnly(value, 'dateOfBirth');
     }
 
     private toResponse(patient: Patient) {

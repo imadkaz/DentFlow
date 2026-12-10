@@ -1,3 +1,4 @@
+import { assertEnum } from "../util/validation";
 import { ValidationError } from '../util/exceptions/http/ValidationError';
 
 export enum Surface {
@@ -34,6 +35,11 @@ export class ToothRecord {
     static create(props: ToothRecordProps): ToothRecord {
         if (!Number.isInteger(props.toothNumber) || props.toothNumber < 1 || props.toothNumber > 32) {
             throw new ValidationError('Tooth number must be an integer between 1 and 32');
+        }
+        if (props.status !== undefined) assertEnum(props.status, ToothStatus, 'status');
+        if (props.surfaces !== undefined) {
+            if (!Array.isArray(props.surfaces)) throw new ValidationError('surfaces must be an array');
+            props.surfaces.forEach((s) => assertEnum(s, Surface, 'surfaces'));
         }
         return new ToothRecord(
             props.id,

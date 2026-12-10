@@ -65,7 +65,18 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
         });
     }
 
-    logger.error('Unhandled Error: %s', err.message);
-    return next(err);
+        // Malformed JSON body (body-parser): the client's mistake, answer in JSON like everything else.
+    const parseType = (err as { type?: string }).type;
+    if (parseType === 'entity.parse.failed') {
+        return res.status(400).json({ message: 'Request body is not valid JSON' });
+    }
+    if (parseType === 'entity.too.large') {
+        return res.status(413).json({ message: 'Request body is too large' });
+    }
+
+    // Anything else is OUR bug: log it, never leak the message or stack to the client.
+    logger.error('Unhandled Error: %s', err.stack ?? err.message);
+    if (res.headersSent) return next(err);
+    return res.status(500).json({ message: 'Internal server error' });
 });
 

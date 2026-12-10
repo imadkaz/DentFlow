@@ -1,3 +1,5 @@
+import { assertEnum, assertMaxLength } from "../util/validation";
+import { ValidationError } from "../util/exceptions/http/ValidationError";
 export enum PatientStatus {
     ACTIVE = 'active',
     INACTIVE = 'inactive',
@@ -42,11 +44,18 @@ export class Patient {
     static create(props: PatientProps): Patient {
         const trimmedName = props.name?.trim() ?? '';
         if (trimmedName.length === 0) {
-            throw new Error('Patient name is required');
+            throw new ValidationError('Patient name is required');
         }
         if (!props.initials || props.initials.length !== 3) {
-            throw new Error('Patient initials must be exactly 3 characters');
+            throw new ValidationError('Patient initials must be exactly 3 characters');
         }
+
+        if (trimmedName.length > 120) {
+            throw new ValidationError('Patient name must be at most 120 characters');
+        }
+        if (props.status !== undefined) assertEnum(props.status, PatientStatus, 'status');
+        assertMaxLength(props.email, 120, 'email');
+        assertMaxLength(props.phone, 30, 'phone');
 
         const now = new Date();
         return new Patient(
