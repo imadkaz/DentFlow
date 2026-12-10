@@ -121,6 +121,9 @@ import { SignupUsecase } from '../usecases/Auth/SignupUsecase';
 import { LoginUsecase } from '../usecases/Auth/LoginUsecase';
 import { RefreshUsecase } from '../usecases/Auth/RefreshUsecase';
 import { LogoutUsecase } from '../usecases/Auth/LogoutUsecase';
+import { GetMeUsecase } from '../usecases/Auth/GetMeUsecase';
+import { SubscriptionRepository } from '../repository/SubscriptionRepository';
+import { authenticate } from '../middleware/authenticate';
 import { AuthController } from '../Controllers/AuthController';
 import { AuthRoutes } from './Auth.Routes';
 
@@ -255,7 +258,9 @@ const authController = new AuthController(
     new LoginUsecase(userRepository, membershipRepository, sessionIssuer),
     new RefreshUsecase(tokenService, refreshTokenRepository),
     new LogoutUsecase(refreshTokenRepository),
+    new GetMeUsecase(userRepository, membershipRepository, new SubscriptionRepository(prisma)),
 );
+const authenticateRequest = authenticate(tokenService, membershipRepository);
 
 routes.use('/clinics', ClinicRoutes(clinicController));
 routes.use('/users', UserRoutes(userController));
@@ -269,6 +274,6 @@ routes.use('/treatment-stages', TreatmentStageRoutes(treatmentStageController));
 routes.use('/invoices', InvoiceRoutes(invoiceController, paymentController));
 
 routes.use('/plans', PlanRoutes(planController));
-routes.use('/auth', AuthRoutes(authController));
+routes.use('/auth', AuthRoutes(authController, authenticateRequest));
 
 export default routes;

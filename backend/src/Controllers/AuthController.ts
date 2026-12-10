@@ -4,6 +4,7 @@ import { AuthResult } from "../usecases/Auth/SessionIssuer";
 import { SignupUsecase } from "../usecases/Auth/SignupUsecase";
 import { RefreshUsecase } from "../usecases/Auth/RefreshUsecase";
 import { LogoutUsecase } from "../usecases/Auth/LogoutUsecase";
+import { GetMeUsecase } from "../usecases/Auth/GetMeUsecase";
 
 export class AuthController {
     constructor(
@@ -11,6 +12,7 @@ export class AuthController {
         private readonly loginUsecase: LoginUsecase,
         private readonly refreshUsecase: RefreshUsecase,
         private readonly logoutUsecase: LogoutUsecase,
+        private readonly getMeUsecase: GetMeUsecase,
     ) {}
 
     signup = async (req: Request, res: Response) => {
@@ -40,6 +42,27 @@ export class AuthController {
     logout = async (req: Request, res: Response) => {
         await this.logoutUsecase.execute({ refreshToken: (req.body ?? {}).refreshToken });
         res.status(204).send();
+    }
+
+    me = async (req: Request, res: Response) => {
+        // req.auth is set by the authenticate middleware on this route.
+        const r = await this.getMeUsecase.execute(req.auth!);
+        res.status(200).json({
+            user: {
+                id: r.user.getId(),
+                firstName: r.user.getFirstName(),
+                lastName: r.user.getLastName(),
+                email: r.user.getEmail(),
+            },
+            current: r.current,
+            memberships: r.memberships,
+            subscription: r.subscription && {
+                status: r.subscription.getStatus(),
+                planId: r.subscription.getPlanId(),
+                currentPeriodEnd: r.subscription.getCurrentPeriodEnd(),
+            },
+            writable: r.writable,
+        });
     }
 
     private toResponse(r: AuthResult) {

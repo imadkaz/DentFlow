@@ -17,4 +17,12 @@ export class MembershipRepository implements IMembershipRepository {
             role: r.role as UserRole,
         }));
     }
+
+    async findByUserAndClinic(userId: string, clinicId: string): Promise<MembershipView | null> {
+        const r = await this.prisma.clinicMembership.findUnique({
+            where: { userId_clinicId: { userId, clinicId } },
+            include: { clinic: { select: { name: true } } },
+        });
+        return r ? { clinicId: r.clinicId, clinicName: r.clinic.name, role: r.role as UserRole } : null;
+    }
 }

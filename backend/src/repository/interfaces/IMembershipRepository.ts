@@ -9,4 +9,6 @@ export interface MembershipView {
 
 export interface IMembershipRepository {
     findByUserId(userId: string): Promise<MembershipView[]>;
+    /** Tenant check: null when the user is NOT a member of that clinic. */
+    findByUserAndClinic(userId: string, clinicId: string): Promise<MembershipView | null>;
 }

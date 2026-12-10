@@ -51,7 +51,10 @@ describe('Signup + Login', () => {
                 memberships = [{ clinicId: a.clinic.getId(), clinicName: a.clinic.getName(), role: UserRole.OWNER }];
             },
         };
-        const membershipRepo: IMembershipRepository = { findByUserId: async () => memberships };
+        const membershipRepo: IMembershipRepository = {
+            findByUserId: async () => memberships,
+            findByUserAndClinic: async (_u, c) => memberships.find((m) => m.clinicId === c) ?? null,
+        };
         const refreshRepo: IRefreshTokenRepository = { save: async (t) => { tokens.push(t); } };
         const issuer = new SessionIssuer(new TokenService('test-secret-test-secret-test-secret'), refreshRepo);
         signup = new SignupUsecase(users, planRepo, accountRepo, issuer);
