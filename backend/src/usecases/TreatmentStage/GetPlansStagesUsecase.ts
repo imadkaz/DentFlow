@@ -10,9 +10,9 @@ export class GetPlanStagesUsecase {
         private readonly planRepository: ITreatmentPlanRepository,
     ) { }
 
-    async execute(planId: string): Promise<TreatmentStage[]> {
-        const plan = await this.planRepository.findById(planId);
+    async execute(planId: string, clinicId: string): Promise<TreatmentStage[]> {
+        const plan = await this.planRepository.findById(planId, clinicId);
         if (!plan) throw new NotFoundError('Treatment plan not found');
-        return this.stageRepository.findByPlanId(planId);
+        return this.stageRepository.findByPlanId(planId, clinicId);
     }
 }

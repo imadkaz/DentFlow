@@ -1,7 +1,7 @@
 import { Patient } from "../../models/Patient.model";
-import { IRepository } from "./IRepository";
+import { ITenantRepository } from "./IRepository";
 
-export interface IPatientRepository extends IRepository<Patient>{
-    findByName(name: string): Promise<Patient[]>;
+export interface IPatientRepository extends ITenantRepository<Patient>{
+    findByName(name: string, clinicId: string): Promise<Patient[]>;
     findByClinicId(clinicId: string): Promise<Patient[]>;
 }   

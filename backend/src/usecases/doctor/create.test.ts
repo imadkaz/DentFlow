@@ -3,6 +3,8 @@ import { CreateDoctorUsecase } from './CreateDoctorUsecase';
 import { IDoctorRepository } from '../../repository/interfaces/IDoctorRepository';
 import { IClinicRepository } from '../../repository/interfaces/IClinicRepository';
 import { IUserRepository } from '../../repository/interfaces/IUserRepository';
+import { IMembershipRepository } from '../../repository/interfaces/IMembershipRepository';
+import { UserRole } from '../../models/ClinicMembership.model';
 import { Doctor } from '../../models/Doctor.model';
 import { Clinic } from '../../models/Clinic.model';
 import { User } from '../../models/User.model';
@@ -12,12 +14,14 @@ class FakeDoctorRepository implements IDoctorRepository {
     async findByClinicId(clinicId: string): Promise<Doctor[]> {
         return [...this.doctors.values()].filter(doctor => doctor.getClinicId() === clinicId);
     }
-    async findById(id: string) { return this.doctors.get(id) ?? null; }
+    async findById(id: string, clinicId: string) { const d = this.doctors.get(id); return d && d.getClinicId() === clinicId ? d : null; }
     async findByEmail() { return null; }
-    async findByLicenseNo(licenseNo: string) {
-        return [...this.doctors.values()].find(d => d.getLicenseNo() === licenseNo) ?? null;
+    async findByLicenseNo(licenseNo: string, clinicId: string) {
+        return [...this.doctors.values()].find(d => d.getLicenseNo() === licenseNo && d.getClinicId() === clinicId) ?? null;
     }
-    async findByUserId() { return null; }
+    async isLicenseNoTaken(licenseNo: string) { return [...this.doctors.values()].some(d => d.getLicenseNo() === licenseNo); }
+    async isEmailTaken() { return false; }
+    async findByUserId(userId: string) { return [...this.doctors.values()].find(d => d.getUserId() === userId) ?? null; }
     async save(d: Doctor) { this.doctors.set(d.getId(), d); return d; }
     async update(d: Doctor) { this.doctors.set(d.getId(), d); return d; }
     async delete(id: string) { this.doctors.delete(id); }
@@ -41,6 +45,16 @@ class FakeUserRepository implements IUserRepository {
     async delete() { }
 }
 
+class FakeMembershipRepository implements IMembershipRepository {
+    // userId -> clinics the user belongs to
+    constructor(private members: Array<{ userId: string; clinicId: string }>) { }
+    async findByUserId() { return []; }
+    async findByUserAndClinic(userId: string, clinicId: string) {
+        return this.members.some(m => m.userId === userId && m.clinicId === clinicId)
+            ? { clinicId, clinicName: clinicId, role: UserRole.DOCTOR } : null;
+    }
+}
+
 describe('CreateDoctorUsecase', () => {
     let clinic: Clinic;
     let user: User;
@@ -57,7 +71,8 @@ describe('CreateDoctorUsecase', () => {
         useCase = new CreateDoctorUsecase(
             doctorRepository,
             new FakeClinicRepository(clinic),
-            new FakeUserRepository(user),
+                        new FakeUserRepository(user),
+            new FakeMembershipRepository([{ userId: 'user-1', clinicId: 'clinic-1' }]),
         );
     });
 
@@ -92,5 +107,23 @@ describe('CreateDoctorUsecase', () => {
             clinicId: 'clinic-1', userId: 'user-1', name: 'Dr. B', licenseNo: 'LIC-001',
             createdAt: new Date()
         })).rejects.toThrow('already exists');
+    });
+
+    it('refuses a user who is not a member of this clinic (cannot attach foreign accounts)', async () => {
+        const outsider = new CreateDoctorUsecase(
+            doctorRepository,
+            new FakeClinicRepository(clinic),
+            new FakeUserRepository(user),
+            new FakeMembershipRepository([{ userId: 'user-1', clinicId: 'other-clinic' }]),
+        );
+        await expect(outsider.execute({
+            clinicId: 'clinic-1', userId: 'user-1', name: 'Dr. X', licenseNo: 'LIC-9', createdAt: new Date(),
+        })).rejects.toThrow('User not found');
+    });
+
+    it('refuses a second doctor profile for the same user', async () => {
+        await useCase.execute({ clinicId: 'clinic-1', userId: 'user-1', name: 'Dr. A', licenseNo: 'LIC-1', createdAt: new Date() });
+        await expect(useCase.execute({ clinicId: 'clinic-1', userId: 'user-1', name: 'Dr. B', licenseNo: 'LIC-2', createdAt: new Date() }))
+            .rejects.toThrow('already has a doctor profile');
     });
 });

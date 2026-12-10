@@ -45,7 +45,7 @@ describe('DoctorRepository (integration)', () => {
         const saved = await doctorRepository.save(doctor);
         createdDoctorIds.push(saved.getId());
 
-        const found = await doctorRepository.findById(saved.getId());
+        const found = await doctorRepository.findById(saved.getId(), saved.getClinicId());
         expect(found?.getName()).toBe('Dr. Layla');
     });
 });

@@ -8,17 +8,17 @@ export class TreatmentStageRepository implements ITreatmentStageRepository {
 
     constructor(private readonly prisma: PrismaClient) { }
 
-    async findByPlanId(planId: string): Promise<TreatmentStage[]> {
+    async findByPlanId(planId: string, clinicId: string): Promise<TreatmentStage[]> {
         const tStage = await this.prisma.treatmentStage.findMany({
-            where: { planId }, orderBy: { sequence: "asc" }
+            where: { planId, plan: { patient: { clinicId } } }, orderBy: { sequence: "asc" }
         });
 
         return tStage.map(TreatmentStageMapper.toDomain)
     }
 
-    async findById(id: string): Promise<TreatmentStage | null> {
-        const tStage = await this.prisma.treatmentStage.findUnique({
-            where: { id }
+    async findById(id: string, clinicId: string): Promise<TreatmentStage | null> {
+        const tStage = await this.prisma.treatmentStage.findFirst({
+            where: { id, plan: { patient: { clinicId } } }
         })
         return tStage ? TreatmentStageMapper.toDomain(tStage) : null
     }

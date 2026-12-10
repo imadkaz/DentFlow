@@ -8,6 +8,7 @@ export interface UpdateClinicInput {
     phone?: string | null;
     email?: string | null;
     logoUrl?: string | null;
+    currency?: string;
 }
 
 export class UpdateClinicUsecase {
@@ -29,6 +30,8 @@ export class UpdateClinicUsecase {
                 input.logoUrl !== undefined
                     ? input.logoUrl
                     : existingClinic.getLogoUrl(),
+                        // was missing: every update silently reset the currency to USD
+            currency: input.currency !== undefined ? input.currency : existingClinic.getCurrency(),
             createdAt: existingClinic.getCreatedAt(),
             updatedAt: new Date(),
         });

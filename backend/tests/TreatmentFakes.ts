@@ -23,15 +23,15 @@ export class FakeTreatmentPlanRepository implements ITreatmentPlanRepository {
 export class FakePatientRepository implements IPatientRepository {
     constructor(private readonly patients: Patient[] = []) {}
 
-    async findById(id: string) { return this.patients.find(patient => patient.getId() === id) ?? null; }
+    async findById(id: string, clinicId: string) { return this.patients.find(patient => patient.getId() === id && patient.getClinicId() === clinicId) ?? null; }
     async save(patient: Patient) { this.patients.push(patient); return patient; }
     async update(patient: Patient) { return patient; }
     async delete(id: string) {
         const index = this.patients.findIndex(patient => patient.getId() === id);
         if (index !== -1) this.patients.splice(index, 1);
     }
-    async findByName(name: string) {
-        return this.patients.filter(patient => patient.getName().toLowerCase().includes(name.toLowerCase()));
+    async findByName(name: string, clinicId: string) {
+        return this.patients.filter(patient => patient.getClinicId() === clinicId && patient.getName().toLowerCase().includes(name.toLowerCase()));
     }
     async findByClinicId(clinicId: string) {
         return this.patients.filter(patient => patient.getClinicId() === clinicId);
@@ -41,19 +41,21 @@ export class FakePatientRepository implements IPatientRepository {
 export class FakeDoctorRepository implements IDoctorRepository {
     constructor(private readonly doctors: Doctor[] = []) {}
 
-    async findById(id: string) { return this.doctors.find(doctor => doctor.getId() === id) ?? null; }
+    async findById(id: string, clinicId: string) { return this.doctors.find(doctor => doctor.getId() === id && doctor.getClinicId() === clinicId) ?? null; }
     async save(doctor: Doctor) { this.doctors.push(doctor); return doctor; }
     async update(doctor: Doctor) { return doctor; }
     async delete(id: string) {
         const index = this.doctors.findIndex(doctor => doctor.getId() === id);
         if (index !== -1) this.doctors.splice(index, 1);
     }
-    async findByLicenseNo(licenseNo: string) {
-        return this.doctors.find(doctor => doctor.getLicenseNo() === licenseNo) ?? null;
+    async findByLicenseNo(licenseNo: string, clinicId: string) {
+        return this.doctors.find(doctor => doctor.getLicenseNo() === licenseNo && doctor.getClinicId() === clinicId) ?? null;
     }
-    async findByEmail(email: string) {
-        return this.doctors.find(doctor => doctor.getEmail() === email) ?? null;
+    async findByEmail(email: string, clinicId: string) {
+        return this.doctors.find(doctor => doctor.getEmail() === email && doctor.getClinicId() === clinicId) ?? null;
     }
+    async isLicenseNoTaken(licenseNo: string) { return this.doctors.some(d => d.getLicenseNo() === licenseNo); }
+    async isEmailTaken(email: string) { return this.doctors.some(d => d.getEmail() === email); }
     async findByUserId(userId: string) {
         return this.doctors.find(doctor => doctor.getUserId() === userId) ?? null;
     }

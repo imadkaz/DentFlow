@@ -1,3 +1,4 @@
+import { getRequestContext } from "../util/requestContext";
 import { CreateClinicUsecase } from "../usecases/clinic/CreateClinicUsecase";
 import { DeleteClinicUsecase } from "../usecases/clinic/DeleteClinicUsecase";
 import { GetClinicUsecase } from "../usecases/clinic/GetClinicUsecase";
@@ -26,11 +27,8 @@ export class ClinicControllers {
         res.status(201).json(this.toResponse(clinic));
     }
     getClinicById = async (req: Request, res: Response) => {
-        const id = req.params.id;
+        const id = this.ownClinicId(req);
 
-        if(!id){
-            throw new NotFoundError("Doctor not found!")
-        }
         const clinic = await this.getClinicUsecase.executeByID(id as string);
         res.status(200).json(this.toResponse(clinic));
 
@@ -46,31 +44,34 @@ export class ClinicControllers {
 
     }
     deleteClinic = async (req: Request, res: Response) => {
-        const id = req.params.id;
+        const id = this.ownClinicId(req);
 
-        if(!id){
-            res.status(400).json({error: 'Clinic Id is required'})
-            throw new NotFoundError("Doctor not found!")
-        }
         await this.deleteClinicUsecase.execute(id as string);
         res.status(204).send();
 
     }
     updateClinic = async (req: Request, res: Response) => {
-        const id = req.params.id;
-        if (!id) {
-            res.status(400).json({ error: 'Clinic ID is required' });
-            return;
-        }
+        const id = this.ownClinicId(req);
+
         const clinic = await this.updateClinicUsecase.execute({
             id: id as string,
             name: req.body.name,
             phone: req.body.phone,
             email: req.body.email,
-            logoUrl: req.body.logoUrl,
+                        logoUrl: req.body.logoUrl,
+            currency: req.body.currency,
         });
         res.status(200).json(this.toResponse(clinic));
 
+    }
+
+        /** A user can only reach the clinic of the verified context; any other id is "not found". */
+    private ownClinicId(req: Request): string {
+        const { clinicId } = getRequestContext(req);
+        if (req.params.id !== clinicId) {
+            throw new NotFoundError('Clinic not found');
+        }
+        return clinicId;
     }
 
     private toResponse(clinic: Clinic) {
@@ -78,7 +79,8 @@ export class ClinicControllers {
             id: clinic.getId(),
             name: clinic.getName(),
             phone: clinic.getPhone(),
-            email: clinic.getEmail(),
+                        email: clinic.getEmail(),
+            currency: clinic.getCurrency(),
             logoUrl: clinic.getLogoUrl(),
             createdAt: clinic.getCreatedAt(),
             updatedAt: clinic.getUpdatedAt(),

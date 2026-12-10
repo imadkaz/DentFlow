@@ -7,8 +7,8 @@ export class GetPatientMedicalUsecase {
         private readonly medicalRepository: MedicalRecordRepository
     ){}
 
-    async execute(id: string): Promise<MedicalRecord | null> {
-        const medical = await this.medicalRepository.findByPatient(id)
+    async execute(id: string, clinicId: string): Promise<MedicalRecord | null> {
+        const medical = await this.medicalRepository.findByPatient(id, clinicId)
         if(!medical){
             throw new NotFoundError("Medical not Found!");
         }

@@ -18,8 +18,9 @@ export class AppointmentRepository implements IAppointmentRepository {
     return rows.map(AppointmentMapper.toDomain);
 }
 
-    async findById(id: string): Promise<Appointment | null> {
-        const raw = await this.prisma.appointment.findUnique({ where: { id } })
+    async findById(id: string, clinicId: string): Promise<Appointment | null> {
+        // An appointment belongs to the clinic of its patient.
+        const raw = await this.prisma.appointment.findFirst({ where: { id, patient: { clinicId } } })
 
         return raw ? AppointmentMapper.toDomain(raw) : null;
     }
@@ -50,18 +51,18 @@ export class AppointmentRepository implements IAppointmentRepository {
         await this.prisma.appointment.delete({ where: { id } })
     }
 
-    async findByPatientId(patientId: string): Promise<Appointment[]> {
+    async findByPatientId(patientId: string, clinicId: string): Promise<Appointment[]> {
         const rows = await this.prisma.appointment.findMany({
-            where: { patientId },
+            where: { patientId, patient: { clinicId } },
             orderBy: [{ apptDate: 'asc' }, { apptTime: 'asc' }]
         })
 
         return rows.map(AppointmentMapper.toDomain)
     }
 
-    async findByDoctorId(doctorId: string): Promise<Appointment[]> {
+    async findByDoctorId(doctorId: string, clinicId: string): Promise<Appointment[]> {
         const rows = await this.prisma.appointment.findMany({
-            where: { doctorId },
+            where: { doctorId, doctor: { clinicId } },
             orderBy: [ { apptDate: 'asc' }, { apptTime: 'asc' } ]
         })
 

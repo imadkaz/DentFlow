@@ -10,7 +10,7 @@ export class GetPatientInvoicesUsecase {
     ) {}
 
     async execute(patientId: string, clinicId: string): Promise<Invoice[]> {
-        const patient = await this.patientRepository.findById(patientId);
+        const patient = await this.patientRepository.findById(patientId, clinicId);
         if (!patient || patient.getClinicId() !== clinicId) {
             throw new NotFoundError('Patient not found');
         }

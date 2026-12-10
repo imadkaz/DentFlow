@@ -8,8 +8,8 @@ export class GetTreatmentPlanUsecase {
         private readonly treatmentPlanRepository: TreatmentPlanRepository
     ) { }
 
-    async execute(id : string): Promise<TreatmentPlan> {
-        const treatmentPlan = await this.treatmentPlanRepository.findById(id);
+    async execute(id : string, clinicId: string): Promise<TreatmentPlan> {
+        const treatmentPlan = await this.treatmentPlanRepository.findById(id, clinicId);
         if (!treatmentPlan) {
             throw new NotFoundError("Treatment plan not found!");
         }

@@ -10,8 +10,8 @@ export class GetPatientTeethUsecase {
         private readonly patientRepository: IPatientRepository,
     ) {}
 
-    async execute(patientId: string): Promise<ToothRecord[]> {
-        const patient = await this.patientRepository.findById(patientId);
+    async execute(patientId: string, clinicId: string): Promise<ToothRecord[]> {
+        const patient = await this.patientRepository.findById(patientId, clinicId);
         if (!patient) {
             throw new NotFoundError('Patient not found');
         }

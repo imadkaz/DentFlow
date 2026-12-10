@@ -5,6 +5,7 @@ import { NotFoundError } from "../../util/exceptions/http/NotFoundError";
 import { randomUUID } from "crypto"
 
 export interface CreateTreatmentStageInput {
+    clinicId: string,
     planId: string,
     name: string,
     sequence: number,
@@ -19,7 +20,7 @@ export class CreateTreatmentStageUsecase {
 
     async execute(input: CreateTreatmentStageInput): Promise<TreatmentStage> {
 
-        const tPlan = await this.tPRepository.findById(input.planId)
+        const tPlan = await this.tPRepository.findById(input.planId, input.clinicId)
         if (!tPlan) {
             throw new NotFoundError('Treatment Plan not Found!')
         }

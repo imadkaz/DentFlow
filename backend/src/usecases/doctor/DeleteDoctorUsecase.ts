@@ -7,9 +7,8 @@ export class DeleteDoctorUsecase{
         private readonly doctorRepository: IDoctorRepository
     ){}
 
-    async execute(id: string) : Promise<void>{
-        
-        const doctor = await this.doctorRepository.findById(id);
+    async execute(id: string, clinicId: string) : Promise<void>{
+        const doctor = await this.doctorRepository.findById(id, clinicId);
 
         if(!doctor){
             throw new NotFoundError("Doctor Not Found!")

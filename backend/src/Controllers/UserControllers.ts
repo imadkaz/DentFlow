@@ -1,3 +1,5 @@
+import { getRequestContext } from "../util/requestContext";
+import { NotFoundError } from "../util/exceptions/http/NotFoundError";
 import { Request, Response } from "express";
 import { CreateUserUsecase } from "../usecases/user/CreateUserUsecase";
 import { DeleteUserUsecase } from "../usecases/user/DeleteUserUsecase";
@@ -26,8 +28,8 @@ export class UserController {
     }
 
     getUserById = async (req: Request, res: Response) => {
-        const id = req.params.id;
-        const user = await this.getUserUsecase.executeById(id as string);
+        const id = this.ownUserId(req);
+        const user = await this.getUserUsecase.executeById(id);
         res.status(200).json(this.toResponse(user));
     }
 
@@ -44,22 +46,27 @@ export class UserController {
     }
 
     updateUser = async (req: Request, res: Response) => {
-        const id = req.params.id;
-        if (!id) {
-            res.status(400).json({ error: 'User ID is required' });
-            return;
-        }
+        const id = this.ownUserId(req);
         const input = req.body;
-        const user = await this.updateUserUsecase.execute({ 
-            id: id as string,
-            firstName: input.name,
+        // Names only. Changing email or password needs re-authentication
+        // (current password / email verification): deferred, not exposed here.
+        const user = await this.updateUserUsecase.execute({
+            id,
+            firstName: input.firstName,
             lastName: input.lastName,
-            email: input.email,
-            password: input.password,
          });
         res.status(200).json(this.toResponse(user));
     }
 
+
+        /** A user can only read or change THEIR OWN account; any other id is "not found". */
+    private ownUserId(req: Request): string {
+        const { userId } = getRequestContext(req);
+        if (!userId || req.params.id !== userId) {
+            throw new NotFoundError('User not found');
+        }
+        return userId;
+    }
 
     private toResponse(user: User) {
         return {

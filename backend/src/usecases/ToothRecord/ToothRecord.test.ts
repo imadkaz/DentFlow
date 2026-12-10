@@ -42,13 +42,13 @@ describe('UpsertToothRecordUsecase', () => {
     });
 
     it('creates a new tooth record when none exists', async () => {
-        const record = await useCase.execute({ patientId: 'p1', toothNumber: 14, status: ToothStatus.TREATMENT_NEEDED });
+        const record = await useCase.execute({ clinicId: 'c1', patientId: 'p1', toothNumber: 14, status: ToothStatus.TREATMENT_NEEDED });
         expect(record.getStatus()).toBe(ToothStatus.TREATMENT_NEEDED);
     });
 
     it('updates the existing record instead of creating a duplicate', async () => {
-        await useCase.execute({ patientId: 'p1', toothNumber: 14, status: ToothStatus.TREATMENT_NEEDED });
-        const updated = await useCase.execute({ patientId: 'p1', toothNumber: 14, status: ToothStatus.COMPLETED });
+        await useCase.execute({ clinicId: 'c1', patientId: 'p1', toothNumber: 14, status: ToothStatus.TREATMENT_NEEDED });
+        const updated = await useCase.execute({ clinicId: 'c1', patientId: 'p1', toothNumber: 14, status: ToothStatus.COMPLETED });
 
         const all = await toothRepository.findByPatientId('p1');
         expect(all.length).toBe(1);   // ✅ ما تعدّدت، تحدّثت
@@ -56,6 +56,6 @@ describe('UpsertToothRecordUsecase', () => {
     });
 
     it('throws when tooth number is out of range', async () => {
-        await expect(useCase.execute({ patientId: 'p1', toothNumber: 33 })).rejects.toThrow('between 1 and 32');
+        await expect(useCase.execute({ clinicId: 'c1', patientId: 'p1', toothNumber: 33 })).rejects.toThrow('between 1 and 32');
     });
 });

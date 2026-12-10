@@ -7,9 +7,9 @@ export class DeleteTreatmentStageUsecase {
         private readonly tSRepository: ITreatmentStageRepository
     ){}
 
-    async execute(stageId: string): Promise<void> {
+    async execute(stageId: string, clinicId: string): Promise<void> {
 
-        const stage = await this.tSRepository.findById(stageId)
+        const stage = await this.tSRepository.findById(stageId, clinicId)
 
         if(!stage) throw new NotFoundError("There isn't treatment stage to delete")
 

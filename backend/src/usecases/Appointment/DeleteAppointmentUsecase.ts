@@ -6,10 +6,10 @@ export class DeleteAppointmentUsecase {
         private readonly appointmentRepository: AppointmentRepository
     ){}
 
-    async execute(id: string): Promise<void>{
-                const appointment = await this.appointmentRepository.findById(id);
+    async execute(id: string, clinicId: string): Promise<void>{
+                const appointment = await this.appointmentRepository.findById(id, clinicId);
                 if (!appointment) {
-                    throw new NotFoundError('Patient not found');
+                    throw new NotFoundError('Appointment not found');
                 }
                 await this.appointmentRepository.delete(id);
     }
