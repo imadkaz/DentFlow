@@ -1,6 +1,6 @@
 import { MedicalRecord } from "../../models/MedicalRecord.model";
-import { IRepository } from "./IRepository";
+import { ITenantRepository } from "./IRepository";
 
-export interface IMedicalRecord extends IRepository<MedicalRecord>{
-    findByPatient(id: string): Promise<MedicalRecord | null>;
+export interface IMedicalRecord extends ITenantRepository<MedicalRecord>{
+    findByPatient(id: string, clinicId: string): Promise<MedicalRecord | null>;
 }

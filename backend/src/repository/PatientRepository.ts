@@ -15,9 +15,10 @@ export class PatientRepository implements IPatientRepository {
         return rows.map(PatientMapper.toDomain)
     }
 
-    async findByName(name: string): Promise<Patient[]> {
+    async findByName(name: string, clinicId: string): Promise<Patient[]> {
     const rows = await this.prisma.patient.findMany({
         where: {
+            clinicId,
             name: {
                 contains: name,
                 mode: 'insensitive',
@@ -27,9 +28,9 @@ export class PatientRepository implements IPatientRepository {
     return rows.map(PatientMapper.toDomain);
 }
 
-    async findById(id: string): Promise<Patient | null> {
-        const raw = await this.prisma.patient.findUnique({
-            where: { id }
+    async findById(id: string, clinicId: string): Promise<Patient | null> {
+        const raw = await this.prisma.patient.findFirst({
+            where: { id, clinicId }
         })
         return raw ? PatientMapper.toDomain(raw) : null;
     }

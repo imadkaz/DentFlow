@@ -26,28 +26,36 @@ export class DoctorRepository implements IDoctorRepository{
         return DoctorMapper.toDomain(raw)
     }
 
-    async findByEmail(email: string) : Promise<Doctor | null>{
-        const raw = await this.prisma.doctor.findUnique({
-            where: {email}
+    async findByEmail(email: string, clinicId: string) : Promise<Doctor | null>{
+        const raw = await this.prisma.doctor.findFirst({
+            where: {email, clinicId}
         })
 
         return raw ? DoctorMapper.toDomain(raw) : null;
     }
 
-    async findById (id: string) : Promise<Doctor | null> {
-        const raw = await this.prisma.doctor.findUnique({
-            where: {id}
+    async findById (id: string, clinicId: string) : Promise<Doctor | null> {
+        const raw = await this.prisma.doctor.findFirst({
+            where: {id, clinicId}
         })
 
         return raw ? DoctorMapper.toDomain(raw) : null ;
     }
     
-    async findByLicenseNo(licenseNo: string) : Promise<Doctor | null> {
-        const raw = await this.prisma.doctor.findUnique({
-            where: {licenseNo}
+    async findByLicenseNo(licenseNo: string, clinicId: string) : Promise<Doctor | null> {
+        const raw = await this.prisma.doctor.findFirst({
+            where: {licenseNo, clinicId}
         })
 
         return raw ? DoctorMapper.toDomain(raw) : null;
+    }
+
+    async isLicenseNoTaken(licenseNo: string): Promise<boolean> {
+        return (await this.prisma.doctor.count({ where: { licenseNo } })) > 0;
+    }
+
+    async isEmailTaken(email: string): Promise<boolean> {
+        return (await this.prisma.doctor.count({ where: { email } })) > 0;
     }
 
     async findByUserId(userId: string) : Promise<Doctor | null> {

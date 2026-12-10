@@ -1,6 +1,6 @@
 import { TreatmentStage } from "../../models/TreatmentStage.model";
-import { IRepository } from "./IRepository";
+import { ITenantRepository } from "./IRepository";
 
-export interface ITreatmentStageRepository extends IRepository<TreatmentStage> {
-    findByPlanId(planId: string): Promise<TreatmentStage[]>;
+export interface ITreatmentStageRepository extends ITenantRepository<TreatmentStage> {
+    findByPlanId(planId: string, clinicId: string): Promise<TreatmentStage[]>;
 }

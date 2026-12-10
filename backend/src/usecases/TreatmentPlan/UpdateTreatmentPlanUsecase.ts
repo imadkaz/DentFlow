@@ -5,6 +5,7 @@ import { NotFoundError } from "../../util/exceptions/http/NotFoundError";
 
 export interface UpdateTreatmentPlanProps {
 	id: string;
+	clinicId: string;
 	treatmentType?: string,
     startDate?: Date,
     endDate?: Date,
@@ -19,7 +20,7 @@ export class UpdateTreatmentPlanUsecase {
 	) { }
 
 	async execute(input: UpdateTreatmentPlanProps): Promise<TreatmentPlan> {
-		const existingTreatmentPlan = await this.treatmentPlanRepository.findById(input.id);
+		const existingTreatmentPlan = await this.treatmentPlanRepository.findById(input.id, input.clinicId);
         if (!existingTreatmentPlan) throw new NotFoundError('Treatment plan not found');
 
         const newStatus = input.status !== undefined ? input.status : existingTreatmentPlan.getStatus();

@@ -1,25 +1,17 @@
 import { Request } from "express";
-import { ValidationError } from "./exceptions/http/ValidationError";
+import { AuthContext } from "../middleware/authenticate";
+import { UnauthorizedError } from "./exceptions/http/UnauthorizedError";
 
-export interface RequestContext {
-    clinicId: string;
-    userId?: string;
-    role?: string;
-}
+export type RequestContext = AuthContext;
 
 /**
- * Routes behind `authenticate` get the VERIFIED context (req.auth).
- *
- * TEMPORARY fallback (decision D5): routes not yet protected still read the clinic
- * from the `x-clinic-id` header, unverified. Delete this fallback when the last
- * module is protected: afterwards a missing req.auth must be an error.
+ * The VERIFIED caller: user, clinic and role, set by the `authenticate` middleware.
+ * The clinic never comes from the body, the URL or an unverified header.
+ * Reaching a handler without it means a route was mounted without `authenticate`: refuse.
  */
 export function getRequestContext(req: Request): RequestContext {
-    if (req.auth) return req.auth;
-
-    const clinicId = req.header('x-clinic-id');
-    if (!clinicId || clinicId.trim().length === 0) {
-        throw new ValidationError('x-clinic-id header is required');
+    if (!req.auth) {
+        throw new UnauthorizedError();
     }
-    return { clinicId: clinicId.trim() };
+    return req.auth;
 }

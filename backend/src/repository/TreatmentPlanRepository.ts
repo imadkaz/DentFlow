@@ -24,9 +24,9 @@ export class TreatmentPlanRepository implements ITreatmentPlanRepository{
         return rows.map(TreatmentPlanMapper.toDomain);
     }
 
-    async findById(id: string): Promise<TreatmentPlan | null> {
-        const row = await this.prisma.treatmentPlan.findUnique({
-            where: { id }
+    async findById(id: string, clinicId: string): Promise<TreatmentPlan | null> {
+        const row = await this.prisma.treatmentPlan.findFirst({
+            where: { id, patient: { clinicId } }
         })
 
         return row ? TreatmentPlanMapper.toDomain(row) : null

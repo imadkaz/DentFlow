@@ -37,7 +37,7 @@ describe('PatientRepository (integration)', () => {
         const saved = await patientRepository.save(patient);
         createdPatientIds.push(saved.getId());
 
-        const found = await patientRepository.findById(saved.getId());
+        const found = await patientRepository.findById(saved.getId(), saved.getClinicId());
         expect(found?.getName()).toBe('Ahmad Khalil');
         expect(found?.getBalance()).toBe(0);
     });
@@ -69,7 +69,7 @@ describe('PatientRepository (integration)', () => {
         });
         await patientRepository.update(updated);
 
-        const found = await patientRepository.findById(saved.getId());
+        const found = await patientRepository.findById(saved.getId(), saved.getClinicId());
         expect(found?.getName()).toBe('After');
     });
 
@@ -82,7 +82,7 @@ describe('PatientRepository (integration)', () => {
 
         await patientRepository.delete(saved.getId());
 
-        const found = await patientRepository.findById(saved.getId());
+        const found = await patientRepository.findById(saved.getId(), saved.getClinicId());
         expect(found).toBeNull();
     });
 });

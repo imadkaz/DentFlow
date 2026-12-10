@@ -7,6 +7,7 @@ import { NotFoundError } from "../../util/exceptions/http/NotFoundError";
 import { ConflictError } from "../../util/exceptions/http/ConflictError";
 
 export interface CreateProps {
+    clinicId: string,
     patientId: string,
     doctorId: string,
     procedure: string,
@@ -32,11 +33,11 @@ export class CreateAppointmentUsecase {
 
 
     async execute(input: CreateProps): Promise<Appointment> {
-        const patient = await this.patientRepository.findById(input.patientId)
+        const patient = await this.patientRepository.findById(input.patientId, input.clinicId)
         if (!patient) {
             throw new NotFoundError("Patient not found")
         }
-        const doctor = await this.doctorRepository.findById(input.doctorId)
+        const doctor = await this.doctorRepository.findById(input.doctorId, input.clinicId)
         if (!doctor) {
             throw new NotFoundError("Doctor not found")
         }

@@ -10,11 +10,11 @@ export class GetPatientAppointmentsUsecase {
         private readonly patientRepository: IPatientRepository,
     ) {}
 
-    async execute(patientId: string): Promise<Appointment[]> {
-        const patient = await this.patientRepository.findById(patientId);
+    async execute(patientId: string, clinicId: string): Promise<Appointment[]> {
+        const patient = await this.patientRepository.findById(patientId, clinicId);
         if (!patient) {
             throw new NotFoundError('Patient not found');
         }
-        return this.appointmentRepository.findByPatientId(patientId);
+        return this.appointmentRepository.findByPatientId(patientId, clinicId);
     }
 }

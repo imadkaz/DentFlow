@@ -1,3 +1,4 @@
+import { getRequestContext } from "../util/requestContext";
 import { Patient } from "../models/Patient.model";
 import { CreatePatientUsecase } from "../usecases/Patient/CreatePatientUsecase";
 import { DeletePatientUsecase } from "../usecases/Patient/DeletepatientUsecase";
@@ -18,9 +19,11 @@ export class PatientController {
 
     createPatient = async (req: Request, res: Response) => {
         const input = await req.body;
+        const { clinicId } = getRequestContext(req);
+
 
         const patient = await this.createPatientUsecase.execute({
-            clinicId: input.clinicId,
+            clinicId, // from the verified context, never from the body
             name: input.name,
             initials: input.initials,
             status: input.status,
@@ -35,6 +38,8 @@ export class PatientController {
 
     updatePatient = async (req: Request, res: Response) => {
         const input = await req.body;
+        const { clinicId } = getRequestContext(req);
+
         const id    = req.params.id;
 
         if(!id){
@@ -43,6 +48,7 @@ export class PatientController {
 
         const updatePatient = await this.updatePatientUsecase.execute({
             id: id as string,
+            clinicId,
             name: input.name,
             initials: input.initials,
             status: input.status,
@@ -56,33 +62,35 @@ export class PatientController {
     }
 
     getPatientById = async (req: Request, res: Response) => {
+        const { clinicId } = getRequestContext(req);
+
         const id = req.params.id;
 
         if(!id){
             throw new NotFoundError("Patient not found!")
         }
 
-        const getPatient = await this.getPatientUsecase.executeById(id as string)
+        const getPatient = await this.getPatientUsecase.executeById(id as string, clinicId)
         
         res.status(200).json(this.toResponse(getPatient))
     }
 
     getPatientByName = async (req: Request, res: Response) => {
+        const { clinicId } = getRequestContext(req);
+
         const name = req.params.name;
         if(!name){
             throw new NotFoundError("Patient not found!")
         }
 
-        const getPatient = await this.getPatientUsecase.executeByName(name as string)
+        const getPatient = await this.getPatientUsecase.executeByName(name as string, clinicId)
 
         res.status(200).json(getPatient.map(patient => this.toResponse(patient)))
     }
 
     getClinicPatient = async (req: Request, res: Response) => {
-        const clinicId = req.params.clinicId as string;
-        if(!clinicId){
-            throw new NotFoundError("Clinic Not Found");
-        }
+        const { clinicId } = getRequestContext(req);
+
 
         const patients = await this.getClinicPatientUsecase.execute(clinicId)
 
@@ -90,11 +98,13 @@ export class PatientController {
     }
 
     deletePatient = async (req: Request, res: Response) => {
+        const { clinicId } = getRequestContext(req);
+
         const id = req.params.id;
         if(!id){
             throw new NotFoundError("Patient not found!")
         }
-        await this.deletePatientUsecase.execute(id as string)
+        await this.deletePatientUsecase.execute(id as string, clinicId)
 
         res.status(204).send()
         

@@ -9,7 +9,7 @@ import {
     FakeTreatmentPlanRepository,
 } from '../../../../tests/TreatmentFakes';
 const input = {
-    patientId: 'p1', doctorId: 'd1', treatmentType: 'Root canal',
+        clinicId: 'c1', patientId: 'p1', doctorId: 'd1', treatmentType: 'Root canal',
     startDate: new Date('2026-10-01'), totalCost: 500,
 };
 

@@ -4,6 +4,7 @@ import { NotFoundError } from "../../util/exceptions/http/NotFoundError";
 
 export interface UpdateTreatmentStageProps {
     id: string,
+    clinicId: string,
     name?: string
     notes?: string
 }
@@ -14,7 +15,7 @@ export class UpdateTreatmentStageUsecase {
     ) { }
 
     async execute(input: UpdateTreatmentStageProps): Promise<TreatmentStage> {
-        const existingTreatmentStage = await this.tSRepository.findById(input.id)
+        const existingTreatmentStage = await this.tSRepository.findById(input.id, input.clinicId)
         if (!existingTreatmentStage) {
             throw new NotFoundError("There isn't a treatment stage to update!")
         }

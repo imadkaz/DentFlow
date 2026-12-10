@@ -5,6 +5,7 @@ import { NotFoundError } from "../../util/exceptions/http/NotFoundError";
 import { randomUUID } from "crypto"
 
 export interface CreateMedicalInput{
+    clinicId: string,
     patientId: string,
     allergies: string[],
     conditions: string[],
@@ -20,7 +21,7 @@ export class CreateMedialUsecase {
     ){}
 
     async execute(input: CreateMedicalInput): Promise<MedicalRecord>{
-        const patient = await this.patientRepository.findById(input.patientId);
+        const patient = await this.patientRepository.findById(input.patientId, input.clinicId);
 
         if(!patient){
             throw new NotFoundError("Patient Not Found!")

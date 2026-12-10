@@ -34,7 +34,7 @@ class FakePatientRepository implements IPatientRepository {
     findByClinicId(clinicId: string): Promise<Patient[]> {
         return Promise.resolve(this.patient?.getClinicId() === clinicId ? [this.patient] : []);
     }
-    async findById(id: string) { return this.patient?.getId() === id ? this.patient : null; }
+    async findById(id: string, clinicId: string) { return this.patient?.getId() === id && this.patient.getClinicId() === clinicId ? this.patient : null; }
     async findByName() { return []; }
     async save(p: Patient) { return p; }
     async update(p: Patient) { return p; }
@@ -46,9 +46,11 @@ class FakeDoctorRepository implements IDoctorRepository {
     async findByClinicId(clinicId: string): Promise<Doctor[]> {
         return this.doctor?.getClinicId() === clinicId ? [this.doctor] : [];
     }
-    async findById(id: string) { return this.doctor?.getId() === id ? this.doctor : null; }
+    async findById(id: string, clinicId: string) { return this.doctor?.getId() === id && this.doctor.getClinicId() === clinicId ? this.doctor : null; }
     async findByEmail() { return null; }
     async findByLicenseNo() { return null; }
+    async isLicenseNoTaken() { return false; }
+    async isEmailTaken() { return false; }
     async findByUserId() { return null; }
     async save(d: Doctor) { return d; }
     async update(d: Doctor) { return d; }
@@ -72,6 +74,7 @@ describe('CreateAppointmentUsecase', () => {
 
     it('creates an appointment when patient and doctor exist', async () => {
         const appt = await useCase.execute({
+            clinicId: 'c1',
             patientId: 'p1', doctorId: 'd1', procedure: 'Cleaning',
             apptDate: new Date(), apptTime: new Date(), durationMin: 30,
         });
@@ -80,6 +83,7 @@ describe('CreateAppointmentUsecase', () => {
 
     it('throws when patient does not exist', async () => {
         await expect(useCase.execute({
+            clinicId: 'c1',
             patientId: 'missing', doctorId: 'd1', procedure: 'Cleaning',
             apptDate: new Date(), apptTime: new Date(), durationMin: 30,
         })).rejects.toThrow('Patient not found');
@@ -87,6 +91,7 @@ describe('CreateAppointmentUsecase', () => {
 
     it('throws when doctor does not exist', async () => {
         await expect(useCase.execute({
+            clinicId: 'c1',
             patientId: 'p1', doctorId: 'missing', procedure: 'Cleaning',
             apptDate: new Date(), apptTime: new Date(), durationMin: 30,
         })).rejects.toThrow('Doctor not found');

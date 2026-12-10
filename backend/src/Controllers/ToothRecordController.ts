@@ -1,3 +1,4 @@
+import { getRequestContext } from "../util/requestContext";
 import { ToothRecord } from "../models/ToothRecord.model";
 import { GetPatientTeethUsecase } from "../usecases/ToothRecord/GetPatientTeethUsecase";
 import { UpsetToothRecordUsecase } from "../usecases/ToothRecord/UpsetToothRecordUsecase";
@@ -11,8 +12,11 @@ export class ToothRecordController {
     ) {}
 
     upsertToothRecord = async (req: Request, res: Response) => {
+        const { clinicId } = getRequestContext(req);
+
         const input = req.body;
         const record = await this.UpsetToothRecordUsecase.execute({
+            clinicId,
             patientId: req.params.patientId as string,
             toothNumber: Number(req.params.num),
             surfaces: input.surfaces,
@@ -23,8 +27,10 @@ export class ToothRecordController {
     };
 
     getPatientTeeth = async (req: Request, res: Response) => {
+        const { clinicId } = getRequestContext(req);
+
         const patientId = req.params.patientId  as string;
-        const teeth = await this.getPatientTeethUsecase.execute(patientId);
+        const teeth = await this.getPatientTeethUsecase.execute(patientId, clinicId);
         res.status(200).json(teeth.map(t => this.toResponse(t)));
     };
 

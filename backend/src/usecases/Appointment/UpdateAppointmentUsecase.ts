@@ -1,9 +1,14 @@
+import { IDoctorRepository } from "../../repository/interfaces/IDoctorRepository";
+import { HttpException } from "../../util/exceptions/http/httpException";
 import { Appointment, AppointmentStatus } from "../../models/Appointment.model";
 import { IAppointmentRepository } from "../../repository/interfaces/IAppointmentRepository";
 import { NotFoundError } from "../../util/exceptions/http/NotFoundError";
 
 export interface UpdateAppointmentInput {
     id: string,
+    clinicId: string,
+    /** Who is asking. A doctor may only change THEIR OWN appointments. */
+    actor?: { userId: string, role: string },
     procedure?: string,
     apptDate?: Date,
     apptTime?: Date,
@@ -14,13 +19,21 @@ export interface UpdateAppointmentInput {
 
 export class UpdateAppointmentUsecase {
     constructor(
-        private readonly appointmentRepository: IAppointmentRepository
+        private readonly appointmentRepository: IAppointmentRepository,
+        private readonly doctorRepository: IDoctorRepository
     ) { }
 
     async execute(input: UpdateAppointmentInput): Promise<Appointment> {
-        const existingAppointment = await this.appointmentRepository.findById(input.id)
+        const existingAppointment = await this.appointmentRepository.findById(input.id, input.clinicId)
         if (!existingAppointment) {
             throw new NotFoundError("Appointment not found")
+        }
+
+        if (input.actor?.role === 'doctor') {
+            const doctor = await this.doctorRepository.findById(existingAppointment.getDoctorId(), input.clinicId)
+            if (!doctor || doctor.getUserId() !== input.actor.userId) {
+                throw new HttpException(403, 'Doctors can only change their own appointments')
+            }
         }
 
         const update = Appointment.create({

@@ -2,6 +2,8 @@ import { Router } from "express";
 import { InvoiceController } from "../Controllers/InvoiceControllers";
 import { PaymentController } from "../Controllers/PaymentController";
 import { asyncHandler } from "../middleware/asyncHandler";
+import { authorize } from "../middleware/authorize";
+import { FRONT_DESK } from "../middleware/roles";
 
 export const InvoiceRoutes = (
     invoiceController: InvoiceController,
@@ -9,12 +11,12 @@ export const InvoiceRoutes = (
 ): Router => {
     const route = Router();
 
-    route.post('/', asyncHandler(invoiceController.createInvoice));
+    route.post('/', authorize(...FRONT_DESK), asyncHandler(invoiceController.createInvoice));
     route.get('/patient/:patientId', asyncHandler(invoiceController.getPatientInvoices));
     route.get('/:id', asyncHandler(invoiceController.getInvoice));
-    route.patch('/:id', asyncHandler(invoiceController.updateInvoice));
-    route.post('/:id/void', asyncHandler(invoiceController.voidInvoice));
-    route.post('/:id/payments', asyncHandler(paymentController.recordPayment));
+    route.patch('/:id', authorize(...FRONT_DESK), asyncHandler(invoiceController.updateInvoice));
+    route.post('/:id/void', authorize(...FRONT_DESK), asyncHandler(invoiceController.voidInvoice));
+    route.post('/:id/payments', authorize(...FRONT_DESK), asyncHandler(paymentController.recordPayment));
     route.get('/:id/payments', asyncHandler(paymentController.getInvoicePayments));
 
     return route;

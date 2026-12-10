@@ -8,12 +8,12 @@ export class CompleteTreatmentStageUsecase {
         private readonly tSRepository: ITreatmentStageRepository
     ) { }
 
-    async execute(stageId: string): Promise<TreatmentStage> {
-        const stage = await this.tSRepository.findById(stageId);
+    async execute(stageId: string, clinicId: string): Promise<TreatmentStage> {
+        const stage = await this.tSRepository.findById(stageId, clinicId);
         if (!stage) {
             throw new NotFoundError("Treatment stage not found!")
         }
-        const stages = await this.tSRepository.findByPlanId(stage.getPlanId())
+        const stages = await this.tSRepository.findByPlanId(stage.getPlanId(), clinicId)
 
         const hasPendingBefore = stages.some(
             s => s.getSequence() < stage.getSequence() && !s.isCompleted()

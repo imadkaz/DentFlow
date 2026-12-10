@@ -20,13 +20,13 @@ export class CreateInvoiceUsecase {
     ) {}
 
     async execute(input: CreateInvoiceInput): Promise<Invoice> {
-        const patient = await this.patientRepository.findById(input.patientId);
+        const patient = await this.patientRepository.findById(input.patientId, input.clinicId);
         // Same message for "missing" and "other clinic": don't reveal other tenants' records.
         if (!patient || patient.getClinicId() !== input.clinicId) {
             throw new NotFoundError('Patient not found');
         }
 
-        const plan = await this.treatmentPlanRepository.findById(input.planId);
+        const plan = await this.treatmentPlanRepository.findById(input.planId, input.clinicId);
         if (!plan || plan.getPatientId() !== patient.getId()) {
             throw new NotFoundError('Treatment plan not found for this patient');
         }

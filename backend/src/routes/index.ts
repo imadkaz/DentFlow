@@ -124,6 +124,7 @@ import { LogoutUsecase } from '../usecases/Auth/LogoutUsecase';
 import { GetMeUsecase } from '../usecases/Auth/GetMeUsecase';
 import { SubscriptionRepository } from '../repository/SubscriptionRepository';
 import { authenticate } from '../middleware/authenticate';
+import { requireActiveSubscription } from '../middleware/requireActiveSubscription';
 import { AuthController } from '../Controllers/AuthController';
 import { AuthRoutes } from './Auth.Routes';
 
@@ -139,6 +140,9 @@ const clinicController = new ClinicControllers(
     new CreateClinicUsecase(clinicRepository),
 );
 
+const membershipRepository = new MembershipRepository(prisma);
+const subscriptionRepository = new SubscriptionRepository(prisma);
+
 // ---- User wiring ----
 const userRepository = new UserRepository(prisma);
 const userController = new UserController(
@@ -151,7 +155,7 @@ const userController = new UserController(
 // ---- Doctor wiring ----
 const doctorRepository = new DoctorRepository(prisma);
 const doctorController = new DoctorController(
-    new CreateDoctorUsecase(doctorRepository, clinicRepository, userRepository),
+    new CreateDoctorUsecase(doctorRepository, clinicRepository, userRepository, membershipRepository),
     new UpdateDoctorUsecase(doctorRepository),
     new getDoctorUsecase(doctorRepository),
     new DeleteDoctorUsecase(doctorRepository),
@@ -173,7 +177,7 @@ const patientController = new PatientController(
 const appointmentRepository = new AppointmentRepository(prisma);
 const appointmentController = new AppointmentController(
     new CreateAppointmentUsecase(appointmentRepository, patientRepository, doctorRepository),
-    new UpdateAppointmentUsecase(appointmentRepository),
+    new UpdateAppointmentUsecase(appointmentRepository, doctorRepository),
     new GetAppointmentUsecase(appointmentRepository),
     new DeleteAppointmentUsecase(appointmentRepository),
     new GetDoctorAppointmentsUsecase(appointmentRepository, doctorRepository),
@@ -252,26 +256,29 @@ const planController = new PlanController(new GetPlansUsecase(planRepository));
 const tokenService = new TokenService(config.jwtSecret);
 const refreshTokenRepository = new RefreshTokenRepository(prisma);
 const sessionIssuer = new SessionIssuer(tokenService, refreshTokenRepository);
-const membershipRepository = new MembershipRepository(prisma);
+
 const authController = new AuthController(
     new SignupUsecase(userRepository, planRepository, new AccountRepository(prisma), sessionIssuer),
     new LoginUsecase(userRepository, membershipRepository, sessionIssuer),
     new RefreshUsecase(tokenService, refreshTokenRepository),
     new LogoutUsecase(refreshTokenRepository),
-    new GetMeUsecase(userRepository, membershipRepository, new SubscriptionRepository(prisma)),
+    new GetMeUsecase(userRepository, membershipRepository, subscriptionRepository),
 );
 const authenticateRequest = authenticate(tokenService, membershipRepository);
+// Business routes: logged-in member of the clinic (authenticate) with a live subscription
+// for writes (reads always pass, see requireActiveSubscription).
+const protect = [authenticateRequest, requireActiveSubscription(subscriptionRepository)];
 
-routes.use('/clinics', ClinicRoutes(clinicController));
-routes.use('/users', UserRoutes(userController));
-routes.use('/doctors', DoctorRoutes(doctorController));
-routes.use('/patients', PatientRoutes(patientController));
-routes.use('/patients', ToothRecordRoutes(toothRecordController))
-routes.use('/appointments', AppointmentRoutes(appointmentController));
-routes.use('/medical-records', MedicalRoutes(medicalRecordController));
-routes.use('/treatment-plans', TreatmentPlanRoutes(treatmentPlanController));
-routes.use('/treatment-stages', TreatmentStageRoutes(treatmentStageController));
-routes.use('/invoices', InvoiceRoutes(invoiceController, paymentController));
+routes.use('/clinics', ...protect, ClinicRoutes(clinicController));
+routes.use('/users', authenticateRequest, UserRoutes(userController)); // own account: no subscription gate
+routes.use('/doctors', ...protect, DoctorRoutes(doctorController));
+// patient routes and the nested /patients/:id/teeth routes share ONE protect (auth runs once)
+routes.use('/patients', ...protect, PatientRoutes(patientController), ToothRecordRoutes(toothRecordController));
+routes.use('/appointments', ...protect, AppointmentRoutes(appointmentController));
+routes.use('/medical-records', ...protect, MedicalRoutes(medicalRecordController));
+routes.use('/treatment-plans', ...protect, TreatmentPlanRoutes(treatmentPlanController));
+routes.use('/treatment-stages', ...protect, TreatmentStageRoutes(treatmentStageController));
+routes.use('/invoices', ...protect, InvoiceRoutes(invoiceController, paymentController));
 
 routes.use('/plans', PlanRoutes(planController));
 routes.use('/auth', AuthRoutes(authController, authenticateRequest));

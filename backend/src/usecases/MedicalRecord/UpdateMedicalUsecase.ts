@@ -4,6 +4,7 @@ import { NotFoundError } from "../../util/exceptions/http/NotFoundError";
 
 export interface UpdateMedicalInput{
     id: string,
+    clinicId: string,
     allergies?: string[],
     conditions?: string[],
     medications?: string[],
@@ -15,7 +16,7 @@ export class UpdateMedicalUsecase{
     constructor(private readonly medicalRecordRepository: MedicalRecordRepository){}
 
     async execute(input: UpdateMedicalInput): Promise<MedicalRecord>{
-        const existMedical = await this.medicalRecordRepository.findById(input.id)
+        const existMedical = await this.medicalRecordRepository.findById(input.id, input.clinicId)
         if(!existMedical){
             throw new NotFoundError("Medical Not Found!");
         }

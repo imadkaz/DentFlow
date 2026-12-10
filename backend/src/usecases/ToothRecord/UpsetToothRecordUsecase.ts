@@ -6,6 +6,7 @@ import { randomUUID } from "crypto";
 
 
 export interface UpsertToothRecordInput {
+    clinicId: string;
     patientId: string;
     toothNumber: number;
     surfaces?: Surface[];
@@ -20,7 +21,7 @@ export class UpsetToothRecordUsecase {
     ) {}
 
     async execute(input: UpsertToothRecordInput): Promise<ToothRecord> {
-        const patient = await this.patientRepository.findById(input.patientId);
+        const patient = await this.patientRepository.findById(input.patientId, input.clinicId);
         if (!patient) {
             throw new NotFoundError('Patient not found');
         }

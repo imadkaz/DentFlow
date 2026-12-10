@@ -77,7 +77,7 @@ describe('AppointmentRepository (integration)', () => {
         const saved = await appointmentRepository.save(appointment);
         createdAppointmentIds.push(saved.getId());
 
-        const found = await appointmentRepository.findById(saved.getId());
+        const found = await appointmentRepository.findById(saved.getId(), patient.getClinicId());
         expect(found?.getProcedure()).toBe('Cleaning');
     });
 
@@ -97,7 +97,7 @@ describe('AppointmentRepository (integration)', () => {
         });
         await appointmentRepository.update(updated);
 
-        const found = await appointmentRepository.findById(saved.getId());
+        const found = await appointmentRepository.findById(saved.getId(), patient.getClinicId());
         expect(found?.getProcedure()).toBe('X-Ray');
     });
 
@@ -110,7 +110,7 @@ describe('AppointmentRepository (integration)', () => {
         const saved = await appointmentRepository.save(appointment);
 
         await appointmentRepository.delete(saved.getId());
-        const found = await appointmentRepository.findById(saved.getId());
+        const found = await appointmentRepository.findById(saved.getId(), patient.getClinicId());
         expect(found).toBeNull();
     });
 });

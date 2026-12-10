@@ -55,7 +55,11 @@ describe('Signup + Login', () => {
             findByUserId: async () => memberships,
             findByUserAndClinic: async (_u, c) => memberships.find((m) => m.clinicId === c) ?? null,
         };
-        const refreshRepo: IRefreshTokenRepository = { save: async (t) => { tokens.push(t); } };
+        const refreshRepo: IRefreshTokenRepository = {
+            save: async (t) => { tokens.push(t); },
+            rotate: async () => ({ status: 'invalid' }),
+            revokeFamilyByTokenHash: async () => {},
+        };
         const issuer = new SessionIssuer(new TokenService('test-secret-test-secret-test-secret'), refreshRepo);
         signup = new SignupUsecase(users, planRepo, accountRepo, issuer);
         login = new LoginUsecase(users, membershipRepo, issuer);

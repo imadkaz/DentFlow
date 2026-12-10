@@ -7,16 +7,16 @@ export class MedicalRecordRepository implements IMedicalRecord{
 
     constructor(private readonly prisma: PrismaClient){}
 
-    async findById(id: string): Promise<MedicalRecord | null> {
-        const row = await this.prisma.medicalRecord.findUnique({
-            where: {id}
+    async findById(id: string, clinicId: string): Promise<MedicalRecord | null> {
+        const row = await this.prisma.medicalRecord.findFirst({
+            where: {id, patient: { clinicId }}
         })
 
         return row ? MedicalRecordMapper.toDomain(row) : null;
     }
-    async findByPatient(patientId: string): Promise<MedicalRecord | null> {
-        const row = await this.prisma.medicalRecord.findUnique({
-            where: {patientId}
+    async findByPatient(patientId: string, clinicId: string): Promise<MedicalRecord | null> {
+        const row = await this.prisma.medicalRecord.findFirst({
+            where: {patientId, patient: { clinicId }}
         })
 
         return row ? MedicalRecordMapper.toDomain(row) : null;

@@ -7,8 +7,8 @@ export class GetAppointmentUsecase {
         private readonly appointmentRepository: AppointmentRepository
     ){}
 
-    async execute(id: string): Promise<Appointment>{
-        const appointment = await this.appointmentRepository.findById(id)
+    async execute(id: string, clinicId: string): Promise<Appointment>{
+        const appointment = await this.appointmentRepository.findById(id, clinicId)
         if(!appointment){
             throw new NotFoundError("there is not Appointment with this id: " + id)
         }
