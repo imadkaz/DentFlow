@@ -2,11 +2,15 @@ import { Request, Response } from "express";
 import { LoginUsecase } from "../usecases/Auth/LoginUsecase";
 import { AuthResult } from "../usecases/Auth/SessionIssuer";
 import { SignupUsecase } from "../usecases/Auth/SignupUsecase";
+import { RefreshUsecase } from "../usecases/Auth/RefreshUsecase";
+import { LogoutUsecase } from "../usecases/Auth/LogoutUsecase";
 
 export class AuthController {
     constructor(
         private readonly signupUsecase: SignupUsecase,
         private readonly loginUsecase: LoginUsecase,
+        private readonly refreshUsecase: RefreshUsecase,
+        private readonly logoutUsecase: LogoutUsecase,
     ) {}
 
     signup = async (req: Request, res: Response) => {
@@ -26,6 +30,16 @@ export class AuthController {
         const input = req.body ?? {};
         const result = await this.loginUsecase.execute({ email: input.email, password: input.password });
         res.status(200).json(this.toResponse(result));
+    }
+
+    refresh = async (req: Request, res: Response) => {
+        const result = await this.refreshUsecase.execute({ refreshToken: (req.body ?? {}).refreshToken });
+        res.status(200).json(result);
+    }
+
+    logout = async (req: Request, res: Response) => {
+        await this.logoutUsecase.execute({ refreshToken: (req.body ?? {}).refreshToken });
+        res.status(204).send();
     }
 
     private toResponse(r: AuthResult) {
