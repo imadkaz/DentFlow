@@ -104,6 +104,24 @@ import { RecordPaymentUsecase } from '../usecases/Payment/RecordPaymentUsecase';
 import { GetInvoicePaymentsUsecase } from '../usecases/Payment/GetInvoicePaymentsUsecase';
 import { InvoiceRoutes } from './Invoice.Routes';
 
+// Plans
+import { PlanRepository } from '../repository/PlanRepository';
+import { PlanController } from '../Controllers/PlanController';
+import { GetPlansUsecase } from '../usecases/Plan/GetPlansUsecase';
+import { PlanRoutes } from './Plan.Routes';
+
+// Auth
+import config from '../config';
+import { TokenService } from '../services/TokenService';
+import { AccountRepository } from '../repository/AccountRepository';
+import { MembershipRepository } from '../repository/MembershipRepository';
+import { RefreshTokenRepository } from '../repository/RefreshTokenRepository';
+import { SessionIssuer } from '../usecases/Auth/SessionIssuer';
+import { SignupUsecase } from '../usecases/Auth/SignupUsecase';
+import { LoginUsecase } from '../usecases/Auth/LoginUsecase';
+import { AuthController } from '../Controllers/AuthController';
+import { AuthRoutes } from './Auth.Routes';
+
 
 const routes = Router();
 
@@ -221,6 +239,18 @@ const paymentController = new PaymentController(
     new GetInvoicePaymentsUsecase(paymentRepository, invoiceRepository)
 )
 
+// ---- Plans ----
+const planRepository = new PlanRepository(prisma);
+const planController = new PlanController(new GetPlansUsecase(planRepository));
+
+// ---- Auth ----
+const tokenService = new TokenService(config.jwtSecret);
+const sessionIssuer = new SessionIssuer(tokenService, new RefreshTokenRepository(prisma));
+const membershipRepository = new MembershipRepository(prisma);
+const authController = new AuthController(
+    new SignupUsecase(userRepository, planRepository, new AccountRepository(prisma), sessionIssuer),
+    new LoginUsecase(userRepository, membershipRepository, sessionIssuer),
+);
 
 routes.use('/clinics', ClinicRoutes(clinicController));
 routes.use('/users', UserRoutes(userController));
@@ -232,5 +262,8 @@ routes.use('/medical-records', MedicalRoutes(medicalRecordController));
 routes.use('/treatment-plans', TreatmentPlanRoutes(treatmentPlanController));
 routes.use('/treatment-stages', TreatmentStageRoutes(treatmentStageController));
 routes.use('/invoices', InvoiceRoutes(invoiceController, paymentController));
+
+routes.use('/plans', PlanRoutes(planController));
+routes.use('/auth', AuthRoutes(authController));
 
 export default routes;
