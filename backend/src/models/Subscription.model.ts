@@ -62,6 +62,19 @@ export class Subscription {
         });
     }
 
+    /**
+     * Can the clinic WRITE data right now? Business rule behind the subscription gate.
+     * trialing: only until the trial ends. active: yes. past_due / canceled: read-only.
+     * (Read access is never blocked, so a clinic can always see and export its data.)
+     */
+    isWritable(now: Date): boolean {
+        if (this.status === SubscriptionStatus.ACTIVE) return true;
+        if (this.status === SubscriptionStatus.TRIALING) {
+            return this.currentPeriodEnd !== null && now < this.currentPeriodEnd;
+        }
+        return false;
+    }
+
     getId(): string { return this.id; }
     getClinicId(): string { return this.clinicId; }
     getPlanId(): string { return this.planId; }
