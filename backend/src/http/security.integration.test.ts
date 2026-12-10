@@ -33,8 +33,9 @@ async function api(method: string, path: string, token?: string, body?: unknown,
         body: body === undefined ? undefined : JSON.stringify(body),
     });
     const text = await res.text();
-    let json: any = null;
-    try { json = text ? JSON.parse(text) : null; } catch { json = text; }
+    const json = (() => {
+        try { return text ? JSON.parse(text) : null; } catch { return text; }
+    })() as Record<string, unknown>;
     return { status: res.status, json };
 }
 
@@ -45,7 +46,11 @@ async function signup(label: string): Promise<Actor> {
         firstName: 'T', lastName: label, email: `${label}-${TAG}@sec-test.local`, password: PASSWORD, clinicName: `Clinic ${label} ${TAG}`,
     });
     expect(r.status).toBe(201);
-    return { token: r.json.accessToken, userId: r.json.user.id, clinicId: r.json.memberships[0].clinicId };
+    return {
+        token: r.json.accessToken as string,
+        userId: (r.json.user as { id: string }).id,
+        clinicId: (r.json.memberships as { clinicId: string }[])[0].clinicId,
+    };
 }
 
 /** A staff member of an existing clinic. There is no invite flow yet, so insert directly, then log in for real. */
@@ -57,7 +62,7 @@ async function addStaff(label: string, clinicId: string, role: 'admin' | 'doctor
     await prisma.clinicMembership.create({ data: { userId: user.id, clinicId, role } });
     const r = await api('POST', '/auth/login', undefined, { email, password: PASSWORD });
     expect(r.status).toBe(200);
-    return { token: r.json.accessToken, userId: user.id, clinicId };
+    return { token: r.json.accessToken as string, userId: user.id, clinicId };
 }
 
 let A: Actor, B: Actor, ADMIN: Actor, DR: Actor, DR2: Actor, REC: Actor;
@@ -77,25 +82,25 @@ beforeAll(async () => {
     // --- A's data, created through the API as the right roles ---
     const patient = await api('POST', '/patients', A.token, { name: `Patient ${TAG}`, initials: 'PAT', clinicId: B.clinicId /* must be ignored */ });
     expect(patient.status).toBe(201);
-    ids.patient = patient.json.id;
+    ids.patient = patient.json.id as string;
 
     const doc = await api('POST', '/doctors', A.token, { userId: DR.userId, name: 'Dr One', licenseNo: `L1-${TAG}`, createdAt: new Date() });
     expect(doc.status).toBe(201);
-    ids.doctor = doc.json.id;
+    ids.doctor = doc.json.id as string;
     const doc2 = await api('POST', '/doctors', A.token, { userId: DR2.userId, name: 'Dr Two', licenseNo: `L2-${TAG}`, createdAt: new Date() });
     expect(doc2.status).toBe(201);
-    ids.doctor2 = doc2.json.id;
+    ids.doctor2 = doc2.json.id as string;
 
     const appt = await api('POST', '/appointments', A.token, {
         patientId: ids.patient, doctorId: ids.doctor, procedure: 'Cleaning',
         apptDate: '2030-03-01', apptTime: '2030-03-01T09:00:00Z', durationMin: 30,
     });
     expect(appt.status).toBe(201);
-    ids.appt = appt.json.id;
+    ids.appt = appt.json.id as string;
 
     const med = await api('POST', '/medical-records', A.token, { patientId: ids.patient, allergies: [], conditions: [], medications: [] });
     expect(med.status).toBe(201);
-    ids.med = med.json.id;
+    ids.med = med.json.id as string;
 
     const tooth = await api('PUT', `/patients/${ids.patient}/teeth/14`, A.token, { status: 'treatment_needed' });
     expect(tooth.status).toBe(200);
@@ -104,15 +109,15 @@ beforeAll(async () => {
         patientId: ids.patient, doctorId: ids.doctor, treatmentType: 'Root canal', startDate: '2030-03-01', totalCost: 1000,
     });
     expect(plan.status).toBe(201);
-    ids.plan = plan.json.id;
+    ids.plan = plan.json.id as string;
 
     const stage = await api('POST', '/treatment-stages', A.token, { planId: ids.plan, name: 'Stage 1', sequence: 1 });
     expect(stage.status).toBe(201);
-    ids.stage = stage.json.id;
+    ids.stage = stage.json.id as string;
 
     const inv = await api('POST', '/invoices', A.token, { patientId: ids.patient, planId: ids.plan, amountCents: 5000, dueDate: '2030-04-01' });
     expect(inv.status).toBe(201);
-    ids.invoice = inv.json.id;
+    ids.invoice = inv.json.id as string;
 });
 
 afterAll(async () => {
@@ -169,9 +174,9 @@ describe('tenant isolation: clinic B cannot touch clinic A', () => {
         expect((await api('PATCH', `/patients/${ids.patient}`, B.token, { name: 'Hacked' })).status).toBe(404);
         expect((await api('DELETE', `/patients/${ids.patient}`, B.token)).status).toBe(404);
         const list = await api('GET', '/patients', B.token);
-        expect(list.json.some((p: any) => p.id === ids.patient)).toBe(false);
+        expect((list.json as unknown as { id: string }[]).some((p) => p.id === ids.patient)).toBe(false);
         const byName = await api('GET', `/patients/name/Patient`, B.token);
-        expect(byName.json.some((p: any) => p.id === ids.patient)).toBe(false);
+        expect((byName.json as unknown as { id: string }[]).some((p) => p.id === ids.patient)).toBe(false);
         // still intact
         expect((await api('GET', `/patients/${ids.patient}`, A.token)).json.name).toBe(`Patient ${TAG}`);
     });

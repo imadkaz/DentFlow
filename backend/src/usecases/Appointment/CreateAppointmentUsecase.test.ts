@@ -35,7 +35,7 @@ class FakePatientRepository implements IPatientRepository {
         return Promise.resolve(this.patient?.getClinicId() === clinicId ? [this.patient] : []);
     }
     async findById(id: string, clinicId: string) { return this.patient?.getId() === id && this.patient.getClinicId() === clinicId ? this.patient : null; }
-    async findByName(_n: string, _c: string) { return []; }
+    async findByName() { return []; }
     async save(p: Patient) { return p; }
     async update(p: Patient) { return p; }
     async delete() { }
