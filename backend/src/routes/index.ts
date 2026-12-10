@@ -119,6 +119,8 @@ import { RefreshTokenRepository } from '../repository/RefreshTokenRepository';
 import { SessionIssuer } from '../usecases/Auth/SessionIssuer';
 import { SignupUsecase } from '../usecases/Auth/SignupUsecase';
 import { LoginUsecase } from '../usecases/Auth/LoginUsecase';
+import { RefreshUsecase } from '../usecases/Auth/RefreshUsecase';
+import { LogoutUsecase } from '../usecases/Auth/LogoutUsecase';
 import { AuthController } from '../Controllers/AuthController';
 import { AuthRoutes } from './Auth.Routes';
 
@@ -245,11 +247,14 @@ const planController = new PlanController(new GetPlansUsecase(planRepository));
 
 // ---- Auth ----
 const tokenService = new TokenService(config.jwtSecret);
-const sessionIssuer = new SessionIssuer(tokenService, new RefreshTokenRepository(prisma));
+const refreshTokenRepository = new RefreshTokenRepository(prisma);
+const sessionIssuer = new SessionIssuer(tokenService, refreshTokenRepository);
 const membershipRepository = new MembershipRepository(prisma);
 const authController = new AuthController(
     new SignupUsecase(userRepository, planRepository, new AccountRepository(prisma), sessionIssuer),
     new LoginUsecase(userRepository, membershipRepository, sessionIssuer),
+    new RefreshUsecase(tokenService, refreshTokenRepository),
+    new LogoutUsecase(refreshTokenRepository),
 );
 
 routes.use('/clinics', ClinicRoutes(clinicController));
