@@ -58,7 +58,7 @@ export function PatientDetail({ id }: { id: string }) {
           {p.initials}
         </span>
         <div>
-          <h1 className="font-[family-name:var(--font-display)] text-3xl">{p.name}</h1>
+          <h1 className="font-semibold tracking-tight text-3xl">{p.name}</h1>
           <div className="mt-1 flex items-center gap-2 text-sm text-muted">
             <Badge tone={patientStatusTone[p.status]}>{humanize(p.status)}</Badge>
             {p.dateOfBirth && <span>Born {formatDate(p.dateOfBirth)}</span>}

@@ -2,7 +2,8 @@
 
 import { Plus, Search } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useMemo, useState } from 'react';
 import { useAuth } from '@/features/auth/presentation/auth-provider';
 import { useCan } from '@/features/auth/presentation/can';
 import { patientStatusTone } from '@/features/patients/domain/patient';
@@ -14,10 +15,25 @@ import { Table, Td, Th } from '@/shared/components/ui/table';
 import { formatDate } from '@/shared/utils/format';
 
 export default function PatientsPage() {
+  // useSearchParams needs a Suspense boundary during static rendering.
+  return (
+    <Suspense fallback={<Spinner />}>
+      <PatientsFromUrl />
+    </Suspense>
+  );
+}
+
+/** The topbar search navigates to /patients?q=...: re-mount the view so it picks the new query up. */
+function PatientsFromUrl() {
+  const q = useSearchParams().get('q') ?? '';
+  return <PatientsView key={q} initialQuery={q} />;
+}
+
+function PatientsView({ initialQuery }: { initialQuery: string }) {
   const patients = usePatients();
   const { writable } = useAuth();
   const canCreate = useCan('patient.create') && writable;
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

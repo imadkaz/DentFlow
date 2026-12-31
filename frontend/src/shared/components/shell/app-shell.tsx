@@ -1,7 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
-import { CalendarDays, LayoutDashboard, LogOut, Menu, Settings, Stethoscope, Users, X } from 'lucide-react';
+import { CalendarDays, LayoutDashboard, LogOut, Menu, Search, Settings, Stethoscope, Users, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -55,7 +55,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-current={active ? 'page' : undefined}
                 className={clsx(
                   'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-                  active ? 'bg-brand-soft text-brand-strong' : 'text-muted hover:bg-soft hover:text-ink',
+                  active ? 'bg-brand text-white shadow-sm' : 'text-muted hover:bg-soft hover:text-ink',
                 )}
               >
                 <Icon className="size-[18px]" aria-hidden />
@@ -69,9 +69,43 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="min-w-0">
         <SubscriptionBanner />
+        <Topbar />
         <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8">{children}</main>
       </div>
     </div>
+  );
+}
+
+function Topbar() {
+  const router = useRouter();
+  const { me } = useAuth();
+  return (
+    <header className="hidden items-center justify-between gap-4 border-b border-line bg-surface/80 px-8 py-3 backdrop-blur lg:flex">
+      <form
+        role="search"
+        className="relative w-full max-w-md"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const q = String(new FormData(e.currentTarget).get('q') ?? '').trim();
+          router.push(q ? `/patients?q=${encodeURIComponent(q)}` : '/patients');
+        }}
+      >
+        <label className="sr-only" htmlFor="global-search">
+          Search patients
+        </label>
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+        <input
+          id="global-search"
+          name="q"
+          type="search"
+          placeholder="Search patients…"
+          className="h-10 w-full rounded-full border border-line bg-paper pl-10 pr-4 text-sm placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+        />
+      </form>
+      <p className="text-sm text-muted">
+        {me?.user.firstName} {me?.user.lastName}
+      </p>
+    </header>
   );
 }
 

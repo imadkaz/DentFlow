@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useClinicAppointments } from '@/features/appointments/presentation/hooks';
 import { AppointmentForm } from '@/features/appointments/presentation/appointment-form';
@@ -14,8 +14,15 @@ import { Card, PageHeader } from '@/shared/components/ui/card';
 import { Modal } from '@/shared/components/ui/modal';
 import { ErrorState, Spinner } from '@/shared/components/ui/states';
 import { dateOnly, todayInBeirut } from '@/shared/utils/format';
+import { addDays, dayMonthLabel, startOfWeek } from '@/shared/utils/dates';
+import { usePatients } from '@/features/patients/presentation/hooks';
+import { WeekCalendar } from '@/features/appointments/presentation/week-calendar';
+import type { Appointment } from '@/features/appointments/domain/appointment';
 
 export default function AppointmentsPage() {
+  const [view, setView] = useState<'week' | 'day'>('week');
+  const [editing, setEditing] = useState<Appointment | null>(null);
+  const patients = usePatients();
   const [date, setDate] = useState(todayInBeirut());
   const [doctorId, setDoctorId] = useState('');
   const [booking, setBooking] = useState(false);
@@ -23,6 +30,12 @@ export default function AppointmentsPage() {
   const appts = useClinicAppointments();
   const { writable } = useAuth();
   const canCreate = useCan('appointment.create') && writable;
+
+  const weekStart = startOfWeek(date);
+  const visible = useMemo(
+    () => appts.data.filter((a) => !doctorId || a.doctorId === doctorId),
+    [appts.data, doctorId],
+  );
 
   const day = useMemo(
     () =>
@@ -74,15 +87,52 @@ export default function AppointmentsPage() {
           <Button variant="ghost" onClick={() => setDate(todayInBeirut())}>
             Today
           </Button>
+          {view === 'week' && (
+            <div className="flex items-center gap-1">
+              <Button variant="secondary" size="sm" aria-label="Previous week" onClick={() => setDate(addDays(weekStart, -7))}>
+                <ChevronLeft className="size-4" />
+              </Button>
+              <span className="min-w-36 text-center text-sm font-medium">
+                {dayMonthLabel(weekStart)} – {dayMonthLabel(addDays(weekStart, 6))}
+              </span>
+              <Button variant="secondary" size="sm" aria-label="Next week" onClick={() => setDate(addDays(weekStart, 7))}>
+                <ChevronRight className="size-4" />
+              </Button>
+            </div>
+          )}
+          <div className="ml-auto flex rounded-lg bg-soft p-0.5 text-sm font-medium" role="group" aria-label="View">
+            {(['week', 'day'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={() => setView(v)}
+                className={view === v ? 'rounded-md bg-surface px-3 py-1 text-ink shadow-sm' : 'px-3 py-1 text-muted'}
+              >
+                {v === 'week' ? 'Week' : 'Day'}
+              </button>
+            ))}
+          </div>
         </div>
         {appts.isLoading ? (
           <Spinner />
         ) : appts.error ? (
           <ErrorState error={appts.error} />
+        ) : view === 'week' ? (
+          <WeekCalendar
+            weekStart={weekStart}
+            appointments={visible}
+            patientName={(id) => patients.data?.find((p) => p.id === id)?.name ?? '…'}
+            doctorName={(id) => doctors.data?.find((d) => d.id === id)?.name ?? '…'}
+            onSelect={setEditing}
+          />
         ) : (
           <AppointmentList appointments={day} emptyText="Nothing booked for this day." />
         )}
       </Card>
+      <Modal open={!!editing} title="Appointment" onClose={() => setEditing(null)}>
+        {editing && <AppointmentForm appointment={editing} onDone={() => setEditing(null)} />}
+      </Modal>
       <Modal open={booking} title="Book appointment" onClose={() => setBooking(false)}>
         {booking && <AppointmentForm presetDate={date} presetDoctorId={doctorId} onDone={() => setBooking(false)} />}
       </Modal>

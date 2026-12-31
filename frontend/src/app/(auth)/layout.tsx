@@ -7,7 +7,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="relative hidden flex-col justify-between overflow-hidden bg-brand p-12 text-white lg:flex">
         <Logo />
         <div className="relative z-10 max-w-md">
-          <p className="font-[family-name:var(--font-display)] text-4xl leading-tight">
+          <p className="font-semibold tracking-tight text-4xl leading-tight">
             A calmer front desk. A fuller chair schedule.
           </p>
           <p className="mt-4 text-white/80">

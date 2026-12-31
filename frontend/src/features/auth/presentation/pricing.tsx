@@ -39,7 +39,7 @@ export function Pricing() {
               )}
               <h3 className="text-lg font-semibold capitalize">{plan.name}</h3>
               <p className="mt-2">
-                <span className="font-[family-name:var(--font-display)] text-4xl">
+                <span className="font-semibold tracking-tight text-4xl">
                   {formatCents(plan.priceCents)}
                 </span>
                 {plan.priceCents > 0 && (
@@ -58,8 +58,8 @@ export function Pricing() {
                 href="/signup"
                 className={
                   highlight
-                    ? 'inline-flex h-10 items-center justify-center rounded-xl bg-brand text-sm font-medium text-white hover:bg-brand-strong'
-                    : 'inline-flex h-10 items-center justify-center rounded-xl border border-line text-sm font-medium hover:bg-soft'
+                    ? 'inline-flex h-10 items-center justify-center rounded-full bg-ink text-sm font-medium text-white hover:bg-ink/85'
+                    : 'inline-flex h-10 items-center justify-center rounded-full border border-line text-sm font-medium hover:bg-soft'
                 }
               >
                 Get started
