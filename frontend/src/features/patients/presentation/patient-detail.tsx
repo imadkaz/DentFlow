@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -39,6 +39,9 @@ export function PatientDetail({ id }: { id: string }) {
   const patient = usePatient(id);
   const [tab, setTab] = useState<TabId>('overview');
   const currency = useCurrency();
+  const { writable } = useAuth();
+  const canBook = useCan('appointment.create') && writable;
+  const [booking, setBooking] = useState(false);
 
   if (patient.isLoading) return <Spinner />;
   if (patient.error)
@@ -52,19 +55,29 @@ export function PatientDetail({ id }: { id: string }) {
 
   return (
     <div className="space-y-6">
-      <BackLink />
-      <div className="flex items-center gap-4">
-        <span className="flex size-14 items-center justify-center rounded-full bg-brand text-lg font-semibold text-white" aria-hidden>
-          {p.initials}
-        </span>
-        <div>
-          <h1 className="font-semibold tracking-tight text-3xl">{p.name}</h1>
-          <div className="mt-1 flex items-center gap-2 text-sm text-muted">
-            <Badge tone={patientStatusTone[p.status]}>{humanize(p.status)}</Badge>
-            {p.dateOfBirth && <span>Born {formatDate(p.dateOfBirth)}</span>}
+      <BackLink name={p.name} />
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <span className="flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-brand to-sky text-xl font-semibold text-white" aria-hidden>
+            {p.initials}
+          </span>
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">{p.name}</h1>
+            <div className="mt-1 flex items-center gap-2 text-sm text-muted">
+              <Badge tone={patientStatusTone[p.status]}>{humanize(p.status)}</Badge>
+              {p.dateOfBirth && <span>Born {formatDate(p.dateOfBirth)}</span>}
+            </div>
           </div>
         </div>
+        {canBook && (
+          <Button onClick={() => setBooking(true)}>
+            <Plus className="size-4" aria-hidden /> Create appointment
+          </Button>
+        )}
       </div>
+      <Modal open={booking} title="Create appointment" onClose={() => setBooking(false)}>
+        {booking && <AppointmentForm presetPatientId={id} onDone={() => setBooking(false)} />}
+      </Modal>
 
       <Tabs<TabId> items={[...TABS]} value={tab} onChange={setTab} />
 
@@ -78,11 +91,21 @@ export function PatientDetail({ id }: { id: string }) {
   );
 }
 
-function BackLink() {
+function BackLink({ name }: { name?: string }) {
   return (
-    <Link href="/patients" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-      <ArrowLeft className="size-4" /> All patients
-    </Link>
+    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-muted">
+      <Link href="/patients" className="hover:text-ink">
+        Patients
+      </Link>
+      {name && (
+        <>
+          <ChevronRight className="size-3.5" aria-hidden />
+          <span className="text-ink" aria-current="page">
+            {name}
+          </span>
+        </>
+      )}
+    </nav>
   );
 }
 
